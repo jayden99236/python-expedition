@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Learning Apps Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a clear scoreboard for a solo maker. IDEA: a lab results poster. PICTURE: one bar per app on a shared scale.
+   COLOUR: oxford blue band, white panels, magenta for the leader. TYPE: Red Hat Display + Text. LAYOUT: title band, totals, bars, per-app cards. */
+:root{color-scheme:light dark;--band:light-dark(#0b1f4b,#070f26);--bg:light-dark(#f4f6fb,#0b1124);--card:light-dark(#fff,#121a33);--ink:light-dark(#0b1f4b,#e6ebf7);--muted:light-dark(#55607a,#9aa6c2);--line:light-dark(#dde3ef,#232d4a);--hot:#e0115f;--bar:light-dark(#3a5aa8,#7d9cf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:10px 0 0;color:#c8d3ee;max-width:60ch}
+.totals{display:flex;gap:32px;flex-wrap:wrap;margin-top:28px}
+.totals b{display:block;font:700 clamp(36px,6vw,56px)/1 "Red Hat Display",sans-serif}
+.totals span{color:#c8d3ee;font-size:14px}
+.top .links{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:#fff;color:#0b1f4b;font-weight:600;text-decoration:none}
+.btn.ghost{background:transparent;color:#fff;border:1px solid #ffffff55}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+</style>
+<header class="top"><div class="wrap">
+  <h1 id="headline">How many people are learning with your apps</h1>
+  <p>All-time page views for each educational site, counted anonymously by GoatCounter (no cookies, no personal data).</p>
+  <div class="totals">
+    <div><b id="tViews">–</b><span>total views</span></div>
+    <div><b id="tApps">4</b><span>sites tracked</span></div>
+  </div>
+  <div class="links">
+    <a class="btn" href="https://jayden99236.goatcounter.com">Open full dashboard</a>
+    <a class="btn ghost" href="#" id="refresh">Refresh</a>
+  </div>
+</div></header>
+
+<style>
+.bars{display:grid;gap:14px;margin-top:18px}
+.row{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:14px;align-items:center}
+.track{height:26px;background:var(--line);border-radius:6px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--bar);border-radius:6px;transition:width .6s ease}
+.row.lead .fill{background:var(--hot)}
+.num{font-weight:600;white-space:nowrap;text-align:right;min-width:5ch}
+.note{color:var(--muted);font-size:14px;margin-top:14px}
+.warn{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--hot);padding:14px 16px;border-radius:8px;margin-top:18px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.track{grid-column:1/-1;order:3}}
+</style>
+<section class="wrap">
+  <h2 style="font-size:28px">Views by site</h2>
+  <div class="bars" id="bars"></div>
+  <div class="warn" id="warn" hidden></div>
+  <p class="note" id="stamp"></p>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h3{margin:0 0 4px;font-size:18px}
+.card p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.card .big{font:700 32px/1 "Red Hat Display",sans-serif}
+.card a{display:inline-block;margin-top:12px;font-weight:600;min-height:24px}
+</style>
+<section class="wrap" style="padding-top:0">
+  <h2 style="font-size:28px">Sites</h2>
+  <div class="cards" id="cards"></div>
+</section>
+
+<script>
+{
+const CODE = "jayden99236";
+const SITES = [
+  {path:"/python-expedition", name:"Python Expedition", what:"Learn Python by playing"},
+  {path:"/launch-lab", name:"Launch Lab", what:"Physics game, grades 8–12"},
+  {path:"/ielts-practice-studio", name:"IELTS Practice Studio", what:"IELTS speaking and writing practice"},
+  {path:"/scorebound-sat", name:"Scorebound SAT", what:"SAT practice questions"},
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => parseInt(String(v ?? "0").replace(/[^0-9]/g, ""), 10) || 0;
+const fmt = n => n.toLocaleString();
+const $ = id => document.getElementById(id);
+
+async function get(path){
+  const r = await fetch(`https://${CODE}.goatcounter.com/counter/${encodeURIComponent(path)}.json`);
+  if (r.status === 404) return {views:0};
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json();
+  return {views:num(j.count)};
+}
+
+async function load(){
+  const res = await Promise.all(SITES.map(s => get(s.path).then(v => ({...s, ...v, ok:true})).catch(() => ({...s, views:0, ok:false}))));
+  const failed = res.every(r => !r.ok);
+  const max = Math.max(1, ...res.map(r => r.views));
+  const total = res.reduce((a, r) => a + r.views, 0);
+  const sorted = [...res].sort((a, b) => b.views - a.views);
+  const lead = sorted[0];
+  $("tViews").textContent = failed ? "–" : fmt(total);
+  $("headline").textContent = failed || !total ? "How many people are learning with your apps"
+    : `${lead.name} leads with ${fmt(lead.views)} of ${fmt(total)} views`;
+  $("bars").innerHTML = sorted.map((r, i) => `<div class="row${i === 0 && r.views ? " lead" : ""}">
+      <div>${esc(r.name)}</div><div class="track"><div class="fill" data-w="${(r.views / max * 100).toFixed(1)}"></div></div>
+      <div class="num">${r.ok ? fmt(r.views) : "–"}</div></div>`).join("");
+  requestAnimationFrame(() => document.querySelectorAll(".fill").forEach(f => f.style.width = f.dataset.w + "%"));
+  $("cards").innerHTML = res.map(r => `<div class="card"><h3>${esc(r.name)}</h3><p>${esc(r.what)}</p>
+      <div class="big">${r.ok ? fmt(r.views) : "–"}</div><span style="color:var(--muted);font-size:14px">views, all time</span><br>
+      <a href="https://jayden99236.github.io${esc(r.path)}/">Open site</a> · <a href="https://${CODE}.goatcounter.com/?filter=${encodeURIComponent(r.path)}">Details</a></div>`).join("");
+  const w = $("warn");
+  w.hidden = !failed;
+  if (failed) w.innerHTML = `Couldn't reach the counter yet. Make sure the GoatCounter site <b>${esc(CODE)}</b> exists and that <b>Settings → “Allow adding visitor counts on your website”</b> is switched on.`;
+  $("stamp").textContent = "Updated " + new Date().toLocaleString();
+}
+$("refresh").addEventListener("click", e => { e.preventDefault(); load(); });
+load();
+}
+</script>
+</body>
+</html>
