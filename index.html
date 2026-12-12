@@ -266,13 +266,14 @@
 </head>
 <body>
 <header class="top">
-  <div class="logo"><span class="snake">&gt;&gt;&gt;</span> PYTHON EXPEDITION</div>
+  <div class="logo"><span class="snake">&gt;&gt;&gt;</span> <span id="logotext">PYTHON EXPEDITION</span></div>
   <div class="hud">
     <span class="rank" id="rank">HATCHLING</span>
     <span class="xpwrap">
       <span class="xpbar"><div id="xpfill"></div></span>
       <span class="xpnum" id="xpnum">0 / 450 XP</span>
     </span>
+    <button class="sound" id="langbtn" lang="uz">OʻZBEKCHA</button>
     <button class="sound" id="soundbtn" aria-pressed="false">SOUND ON</button>
   </div>
 </header>
@@ -2912,7 +2913,7 @@ function petNextStage(n){for(const st of PET_STAGES)if(st[0]>n)return st;return 
 function petSVG(n){
   const W=210,H=64,cy=36;
   if(n===0){
-    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A speckled snake egg in a nest">
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${T('eggAlt')}">
       <path d="M ${W/2-26} ${cy+14} Q ${W/2} ${cy+26} ${W/2+26} ${cy+14}" stroke="#1e3a30" stroke-width="4" fill="none" stroke-linecap="round"/>
       <ellipse cx="${W/2}" cy="${cy-4}" rx="15" ry="19" fill="#d8cfae" stroke="#b98a2e" stroke-width="1.5"/>
       <circle cx="${W/2-5}" cy="${cy-11}" r="2" fill="#b98a2e"/>
@@ -2938,7 +2939,7 @@ function petSVG(n){
   const col=golden?'#f2b33d':'#4fbf8b';
   const sw=(3+stageIdx*0.45).toFixed(1);
   const hr=(4.5+stageIdx*0.45).toFixed(1);
-  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your snake companion, ${petStage(n)[1]}, ${segs} segments long">
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${T('snakeAlt',petName(petStage(n)[1]),segs)}">
     <polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>
     <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${hr}" fill="${col}"/>
     <circle cx="${(hx+1.5).toFixed(1)}" cy="${(hy-1.8).toFixed(1)}" r="1.3" fill="#0c1a16"/>
@@ -2952,19 +2953,854 @@ function petPanelHTML(){
   return `<div class="pet">
     <div class="pet-top">
       <span class="pet-name" id="petname">${escHtml(state.petName)}</span>
-      <button class="pet-rename" id="petrename" title="Rename your companion">✎ name</button>
-      <span class="pet-stage">${st[1]}</span>
+      <button class="pet-rename" id="petrename" title="${T('renameTitle')}">${T('renameBtn')}</button>
+      <span class="pet-stage">${petName(st[1])}</span>
     </div>
     <div class="pet-art">${petSVG(n)}</div>
-    <div class="pet-meta">${n===0
-      ?'Solve your first challenge to hatch the egg'
-      :`Pet Lv ${n} · +1 segment per solve${nx?` · next form at Lv ${nx[0]}`:' · final form'}`}</div>
+    <div class="pet-meta">${n===0?T('petEgg'):T('petMeta',n,nx?nx[0]:0)}</div>
   </div>`;
 }
 
 /* =====================================================================
    PART 3 — Game engine & UI
    ===================================================================== */
+
+/* ---------- teaching language (English / Uzbek, Latin script) ----------
+   Only the prose is translated. Python code, expected output and solutions
+   stay identical in every language so the checker behaves the same. */
+const LANG_KEY='python-expedition-lang';
+let LANG='en';
+try{
+  const l=localStorage.getItem(LANG_KEY);
+  if(l==='en'||l==='uz')LANG=l;
+  else if((navigator.language||'').toLowerCase().startsWith('uz'))LANG='uz';
+}catch(e){}
+
+const UI={
+  en:{
+    docTitle:'Python Expedition — Learn Python by Playing',
+    logo:'PYTHON EXPEDITION',
+    langBtn:'OʻZBEKCHA',langBtnLang:'uz',langBtnTitle:'Oʻzbek tiliga oʻtish',
+    soundOn:'SOUND ON',soundOff:'SOUND OFF',
+    soundOnTitle:'Turn the success chime off',soundOffTitle:'Turn the success chime on',
+    mapLabel:'Expedition map',
+    freeRoam:'Free Roam',playground:'Playground',
+    reset:'Reset all progress',resetConfirm:'Erase everything? Click again',
+    petNameLabel:'Companion name',renameTitle:'Rename your companion',renameBtn:'✎ name',
+    petEgg:'Solve your first challenge to hatch the egg',
+    petMeta:(n,nx)=>`Pet Lv ${n} · +1 segment per solve${nx?` · next form at Lv ${nx}`:' · final form'}`,
+    eggAlt:'A speckled snake egg in a nest',
+    snakeAlt:(stage,segs)=>`Your snake companion, ${stage}, ${segs} segments long`,
+    hero:(chs,lvls,done)=>`
+    <p class="eyebrow">An interactive field course · ${chs} chapters · ${lvls} challenges</p>
+    <h1>Learn Python by<br>charting the<br>Serpent Isles<span class="cursor"></span></h1>
+    <p>Every challenge is real code, run by a real interpreter, right here on this page.
+    You'll write it, run it, break it, and fix it — earning XP from Hatchling to Pythonista.</p>
+    <div class="creds">
+      <span class="g">&gt;&gt;&gt;</span> print, variables, f-strings<br>
+      <span class="g">&gt;&gt;&gt;</span> if / elif / else, comparisons<br>
+      <span class="g">&gt;&gt;&gt;</span> for &amp; while loops, range(), modulo<br>
+      <span class="g">&gt;&gt;&gt;</span> strings, lists, functions, FizzBuzz<br>
+      <span class="g">&gt;&gt;&gt;</span> slicing, dictionaries, tuples, sorting<br>
+      <span class="g">&gt;&gt;&gt;</span> comprehensions, recursion, try / except<br>
+      <span class="g">&gt;&gt;&gt;</span> classes, objects, formatting, ciphers<br>
+      <span class="y">### raise a snake companion from egg to Golden Python</span><br>
+      <span class="y">### no installs · progress saves in your browser</span>
+    </div>
+    <button class="run" id="begin">${done>0?'CONTINUE EXPEDITION ▸':'BEGIN EXPEDITION ▸'}</button>`,
+    finish:(xp,lvls,chs)=>`
+    <p class="eyebrow">Expedition complete</p>
+    <h1 class="title">The Serpent Isles are charted.</h1>
+    <p class="bigrank">RANK: PYTHONISTA — ${xp} XP</p>
+    <div class="brief">
+    <p>${lvls} challenges, ${chs} chapters, and every line of it real Python. You've covered
+    far more than most beginner courses: output, variables, strings and slicing, arithmetic,
+    branching, for and while loops, lists, dictionaries and tuples, sorting with keys and lambdas,
+    comprehensions, functions with defaults and recursion, error handling, and classes with
+    methods — and your companion reached its final golden form.</p>
+    <p>Where to next? The <strong>Playground</strong> on the map is yours — try building
+    something of your own: a class that keeps a dictionary, a word counter, a cipher of your own design.
+    When you're ready for the mainland, install real Python from
+    <code>python.org</code> and everything you wrote here works exactly the same.</p>
+    </div>
+    <div class="btnrow">
+      <button class="run" id="toPlayground">OPEN PLAYGROUND ▸</button>
+    </div>`,
+    terminal:'FIELD TERMINAL — PYTHON',editorLabel:'Python code editor',
+    run:'▸ RUN',hint:'HINT',hintsShown:'HINTS SHOWN',showSolution:'SHOW SOLUTION',resetCode:'RESET CODE',
+    kbd:'Ctrl+Enter runs',
+    consoleIdle:'# output appears here — press RUN',
+    noOutput:'# (no output — did you forget print()?)',
+    challenge:'Challenge',solved:'SOLVED ✓',objective:xp=>`Your objective · ${xp} XP`,
+    hintN:(i,n)=>`Hint ${i}/${n}`,solution:'Solution',
+    notQuite:'NOT QUITE —',matches:'✓ OUTPUT MATCHES',
+    hatched:(pet,stage)=>`${pet} hatched into a <b style="color:var(--leaf)">${stage}</b>! `,
+    evolved:(pet,stage)=>`${pet} evolved into a <b style="color:var(--leaf)">${stage}</b>! `,
+    newRank:r=>`New rank: <b style="color:var(--gold)">${r}</b>`,
+    next:t=>`NEXT: ${t} ▸`,finishBtn:'FINISH EXPEDITION ▸',
+    close:'CLOSE —',closeMsg:'the code ran, but the output doesn\'t match yet.',
+    expected:'expected:',got:'got:',nothing:'(nothing)',
+    pgBrief:`<p>No objective, no checker — just you and the interpreter. Everything from
+    the expedition works here: variables, f-strings, <code>if</code>/<code>elif</code>/<code>else</code>,
+    loops, lists, dictionaries, tuples, comprehensions, functions, <code>try</code>/<code>except</code>, and classes.</p>`,
+    pgTitle:'The Playground',
+    pgStarter:'# The island is yours.\nfor i in range(3):\n    print(f"echo {i}")\n'
+  },
+  uz:{
+    docTitle:'Python Ekspeditsiyasi — Pythonni oʻynab oʻrganing',
+    logo:'PYTHON EKSPEDITSIYASI',
+    langBtn:'ENGLISH',langBtnLang:'en',langBtnTitle:'Switch to English',
+    soundOn:'OVOZ YONIQ',soundOff:'OVOZ OʻCHIQ',
+    soundOnTitle:'Muvaffaqiyat ovozini oʻchirish',soundOffTitle:'Muvaffaqiyat ovozini yoqish',
+    mapLabel:'Ekspeditsiya xaritasi',
+    freeRoam:'Erkin sayohat',playground:'Mashq maydoni',
+    reset:'Barcha yutuqlarni oʻchirish',resetConfirm:'Hammasi oʻchsinmi? Yana bosing',
+    petNameLabel:'Hamroh ismi',renameTitle:'Hamrohingiz ismini oʻzgartiring',renameBtn:'✎ ism',
+    petEgg:'Tuxumni ochish uchun birinchi topshiriqni yeching',
+    petMeta:(n,nx)=>`Hamroh ${n}-daraja · har yechimga +1 boʻgʻim${nx?` · keyingi shakl ${nx}-darajada`:' · yakuniy shakl'}`,
+    eggAlt:'Uyadagi xolli ilon tuxumi',
+    snakeAlt:(stage,segs)=>`Ilon hamrohingiz: ${stage}, uzunligi ${segs} boʻgʻim`,
+    hero:(chs,lvls,done)=>`
+    <p class="eyebrow">Interaktiv dala kursi · ${chs} bob · ${lvls} topshiriq</p>
+    <h1>Ilon orollarini<br>xaritaga tushirib,<br>Pythonni oʻrganing<span class="cursor"></span></h1>
+    <p>Har bir topshiriq — haqiqiy kod, uni shu sahifaning oʻzida haqiqiy interpretator ishga tushiradi.
+    Siz uni yozasiz, ishga tushirasiz, buzasiz va tuzatasiz — Jojadan Pythonchigacha XP yigʻasiz.</p>
+    <div class="creds">
+      <span class="g">&gt;&gt;&gt;</span> print, oʻzgaruvchilar, f-satrlar<br>
+      <span class="g">&gt;&gt;&gt;</span> if / elif / else, taqqoslashlar<br>
+      <span class="g">&gt;&gt;&gt;</span> for va while sikllari, range(), qoldiqli boʻlish<br>
+      <span class="g">&gt;&gt;&gt;</span> satrlar, roʻyxatlar, funksiyalar, FizzBuzz<br>
+      <span class="g">&gt;&gt;&gt;</span> kesimlar, lugʻatlar, kortejlar, saralash<br>
+      <span class="g">&gt;&gt;&gt;</span> generatorlar, rekursiya, try / except<br>
+      <span class="g">&gt;&gt;&gt;</span> klasslar, obyektlar, formatlash, shifrlar<br>
+      <span class="y">### ilon hamrohingizni tuxumdan Oltin Pythongacha oʻstiring</span><br>
+      <span class="y">### hech narsa oʻrnatilmaydi · yutuqlar brauzeringizda saqlanadi</span>
+    </div>
+    <button class="run" id="begin">${done>0?'EKSPEDITSIYANI DAVOM ETTIRISH ▸':'EKSPEDITSIYANI BOSHLASH ▸'}</button>`,
+    finish:(xp,lvls,chs)=>`
+    <p class="eyebrow">Ekspeditsiya yakunlandi</p>
+    <h1 class="title">Ilon orollari xaritaga tushirildi.</h1>
+    <p class="bigrank">UNVON: PYTHONCHI — ${xp} XP</p>
+    <div class="brief">
+    <p>${lvls} topshiriq, ${chs} bob — va har bir satri haqiqiy Python. Siz koʻpchilik boshlangʻich
+    kurslardan ancha koʻp narsani oʻrgandingiz: chiqarish, oʻzgaruvchilar, satrlar va kesimlar, arifmetika,
+    tarmoqlanish, for va while sikllari, roʻyxatlar, lugʻatlar va kortejlar, kalit va lambda bilan saralash,
+    generatorlar, standart qiymatli funksiyalar va rekursiya, xatolarni ushlash, metodli klasslar —
+    hamrohingiz esa yakuniy oltin shakliga yetdi.</p>
+    <p>Endi nima? Xaritadagi <strong>Mashq maydoni</strong> sizniki — oʻzingizga xos narsa yasab koʻring:
+    lugʻat saqlaydigan klass, soʻz sanagich yoki oʻzingiz oʻylab topgan shifr.
+    Materikka chiqishga tayyor boʻlganingizda, haqiqiy Pythonni <code>python.org</code> saytidan
+    oʻrnating — bu yerda yozgan hamma narsangiz u yerda ham xuddi shunday ishlaydi.</p>
+    </div>
+    <div class="btnrow">
+      <button class="run" id="toPlayground">MASHQ MAYDONINI OCHISH ▸</button>
+    </div>`,
+    terminal:'DALA TERMINALI — PYTHON',editorLabel:'Python kod muharriri',
+    run:'▸ ISHGA TUSHIRISH',hint:'MASLAHAT',hintsShown:'MASLAHATLAR TUGADI',showSolution:'YECHIMNI KOʻRSATISH',resetCode:'KODNI TIKLASH',
+    kbd:'Ctrl+Enter — ishga tushirish',
+    consoleIdle:'# natija shu yerda chiqadi — ISHGA TUSHIRISH tugmasini bosing',
+    noOutput:'# (hech narsa chiqmadi — print() ni unutmadingizmi?)',
+    challenge:'Topshiriq',solved:'YECHILDI ✓',objective:xp=>`Sizning vazifangiz · ${xp} XP`,
+    hintN:(i,n)=>`Maslahat ${i}/${n}`,solution:'Yechim',
+    notQuite:'HALI EMAS —',matches:'✓ NATIJA MOS KELDI',
+    hatched:(pet,stage)=>`${pet} tuxumdan chiqdi: <b style="color:var(--leaf)">${stage}</b>! `,
+    evolved:(pet,stage)=>`${pet} yangi shaklga oʻtdi: <b style="color:var(--leaf)">${stage}</b>! `,
+    newRank:r=>`Yangi unvon: <b style="color:var(--gold)">${r}</b>`,
+    next:t=>`KEYINGISI: ${t} ▸`,finishBtn:'EKSPEDITSIYANI YAKUNLASH ▸',
+    close:'YAQIN —',closeMsg:'kod ishladi, lekin natija hali mos kelmayapti.',
+    expected:'kutilgan:',got:'chiqdi:',nothing:'(hech narsa)',
+    pgBrief:`<p>Vazifa ham, tekshiruvchi ham yoʻq — faqat siz va interpretator. Ekspeditsiyadagi hamma narsa
+    bu yerda ishlaydi: oʻzgaruvchilar, f-satrlar, <code>if</code>/<code>elif</code>/<code>else</code>,
+    sikllar, roʻyxatlar, lugʻatlar, kortejlar, generatorlar, funksiyalar, <code>try</code>/<code>except</code> va klasslar.</p>`,
+    pgTitle:'Mashq maydoni',
+    pgStarter:'# Orol sizniki.\nfor i in range(3):\n    print(f"echo {i}")\n'
+  }
+};
+function T(key,...args){
+  const s=UI[LANG][key]!==undefined?UI[LANG][key]:UI.en[key];
+  return typeof s==='function'?s(...args):s;
+}
+
+const CHAPTERS_UZ=[
+  'I · Qirgʻoqqa chiqish','II · Narsalarga nom berish','III · Soʻqmoqdagi ayriliqlar',
+  'IV · Sikl laguni','V · Usta-yasovchi tizmasi',
+  'VI · Aks-sado gʻorlari','VII · While yovvoyi yerlari','VIII · Qalin changalzor',
+  'IX · Vayron arxiv','X · Savdogar daftari','XI · Egizak daryolar',
+  'XII · Saralash toshlari','XIII · Quyish ustaxonasi','XIV · Toʻquvchi dastgohi',
+  'XV · Boʻronli qirgʻoq','XVI · Ustalar gildiyasi','XVII · Kartograf stoli',
+  'XVIII · Ilon toji'
+];
+const RANKS_UZ={'Hatchling':'Joja','Deck Scout':'Palub kuzatuvchisi','Pathfinder':'Yoʻl topuvchi',
+  'Trailblazer':'Soʻqmoq ochuvchi','Ridge Ranger':'Tizma qoʻriqchisi','Cave Delver':'Gʻor tadqiqotchisi',
+  'Wilds Walker':'Yovvoyi yerlar sayyohi','Jungle Heart':'Changalzor yuragi','Archive Keeper':'Arxiv qoʻriqchisi',
+  'Ledger Master':'Daftar ustasi','Loom Weaver':'Dastgoh toʻquvchisi','Storm Rider':'Boʻron chavandozi',
+  'Guild Maker':'Gildiya ustasi','Serpent Sage':'Ilon donishmandi','Pythonista':'Pythonchi'};
+const PET_UZ={'Mysterious Egg':'Sirli tuxum','Hatchling':'Ilon bolasi','Garden Noodle':'Bogʻ chuvalchangi',
+  'Vine Viper':'Chirmovuq ilon','River Boa':'Daryo boʻgʻma iloni','Ridge Python':'Tizma pitoni',
+  'Jungle Python':'Changalzor pitoni','Archive Adder':'Arxiv iloni','Loom Serpent':'Dastgoh iloni',
+  'Storm Serpent':'Boʻron iloni','Ancient Python':'Qadimiy piton','Golden Python':'Oltin piton'};
+function chName(i){return LANG==='uz'?CHAPTERS_UZ[i]:CHAPTERS[i];}
+function rankName(r){return LANG==='uz'?(RANKS_UZ[r]||r):r;}
+function petName(s){return LANG==='uz'?(PET_UZ[s]||s):s;}
+
+const LEVELS_UZ={
+// ---- I bob ----
+'1-1':{title:'Materikka signal',
+  brief:`<p>Qayigʻingiz Ilon orollari qirgʻogʻiga borib tegdi. Birinchi ish: materikka yetib kelganingizni xabar qiling. Pythonda <code>print()</code> ekranga xabar yozadi — matn qoʻshtirnoq ichiga yoziladi.</p>
+<pre><code>print("some text")</code></pre>`,
+  goal:`Aynan shuni chiqaring: <code>Hello, World!</code>`,
+  starter:'# Xabaringizni qoʻshtirnoq ichiga yozing\nprint("")\n',
+  msgs:['print() funksiyasidan foydalaning.'],
+  hints:['Matnni qoʻshtirnoqlar orasiga yozing: print("Hello, World!")',
+         'Katta-kichik harflar va tinish belgilari aynan mos boʻlishi kerak — bosh H, bosh W, vergul va undov belgisi.']},
+'1-2':{title:'Yuklarni sanash',
+  brief:`<p>Yettita quti, har birida oltitadan oziq-ovqat toʻplami. Qoʻshtirnoqsiz yozsangiz, Python kalkulyatorga aylanadi: <code>print(3 + 4)</code> "3 + 4" matnini emas, <em>natijani</em> — <code>7</code> ni chiqaradi. Belgilar: <code>+</code> qoʻshish, <code>-</code> ayirish, <code>*</code> koʻpaytirish, <code>/</code> boʻlish.</p>`,
+  goal:`<code>*</code> yordamida 7 ni 6 ga koʻpaytiring va natijani chiqaring. Kutilgan natija: <code>42</code>`,
+  starter:'# Bu safar qoʻshtirnoqsiz — hisobni Python qilsin\nprint()\n',
+  msgs:['* operatori bilan koʻpaytiring — shunchaki 42 ni chiqarmang.','print() funksiyasidan foydalaning.'],
+  hints:['Koʻpaytirish yulduzcha bilan yoziladi: 7 * 6',
+         'print(7 * 6) — qoʻshtirnoqsiz, aks holda Python hisoblash oʻrniga matnni chiqaradi.']},
+'1-3':{title:'Qirgʻoqqa chiqish hisoboti',
+  brief:`<p>Har bir <code>print()</code> oʻz qatorini tugatadi, shuning uchun uchta chaqiruv uchta qator beradi. Ekspeditsiya jurnali uchun qirgʻoqqa chiqish hisobotini yozing.</p>`,
+  goal:`Quyidagi uchta qatorni shu tartibda chiqaring:
+<pre><code>Anchors away
+Supplies loaded
+Expedition begins</code></pre>`,
+  starter:'print("Anchors away")\n# Yana ikki qator hisobot...\n',
+  msgs:['Uchta print() chaqiruvi kerak — har bir qatorga bittadan.'],
+  hints:['Uchta print() buyrugʻini birin-ketin, bir-birining ostiga yozing.',
+         'Natijadagi har bir qatorga aynan oʻsha matn bilan alohida print("...") kerak.']},
+// ---- II bob ----
+'2-1':{title:'Ekipajingizga nom bering',
+  brief:`<p>Endi orol ichkarisiga. <strong>Oʻzgaruvchi</strong> — qiymatni saqlaydigan nomli quti: nomni, <code>=</code> belgisini, soʻng qiymatni yozasiz:</p>
+<pre><code>torches = 9
+print(torches)   # 9 ni chiqaradi</code></pre>
+<p>E'tibor bering, <code>print(torches)</code> da qoʻshtirnoq yoʻq: qoʻshtirnoq bilan "torches" soʻzi chiqardi, qoʻshtirnoqsiz esa quti ichidagi qiymat chiqadi.</p>`,
+  goal:`<code>crew</code> nomli oʻzgaruvchi yarating, qiymati <code>4</code> boʻlsin, soʻng uni chiqaring. Kutilgan natija: <code>4</code>`,
+  starter:'# Oʻzgaruvchini yarating, keyin uni chiqaring\n',
+  msgs:['Aynan "crew" nomli oʻzgaruvchi yarating.','Oʻzgaruvchining oʻzini chiqaring: print(crew) — qoʻshtirnoqsiz.'],
+  hints:['Birinchi qator: crew = 4','Ikkinchi qator: print(crew) — qoʻshtirnoqsiz, shunda Python ichidagi qiymatni chiqaradi.']},
+'2-2':{title:'Salomlashish odati',
+  brief:`<p>Orol odati: har bir sayyohni ismi bilan kutib oling. <strong>f-satr</strong> oʻzgaruvchilarni matn ichiga toʻqiydi — qoʻshtirnoqdan oldin <code>f</code> qoʻying va oʻzgaruvchini jingalak qavsga oling:</p>
+<pre><code>port = "Coilhaven"
+print(f"Now docking at {port}")</code></pre>`,
+  goal:`<code>name</code> oʻzgaruvchisi siz uchun tayyorlab qoʻyilgan. f-satr yordamida aynan shuni chiqaring: <code>Welcome aboard, Ada!</code>`,
+  starter:'name = "Ada"\n# Uni f-satr bilan kutib oling\n',
+  msgs:['f-satrdan foydalaning: ochiluvchi qoʻshtirnoqdan darhol oldin f harfi.','Oʻzgaruvchi toʻqilishi uchun satr ichiga {name} qoʻying.'],
+  hints:['Andoza: print(f"...matn... {name} ...matn...")',
+         'print(f"Welcome aboard, {name}!") — vergul va undov belgisiga e\'tibor bering.']},
+'2-3':{title:'Oziq-ovqatni taqsimlash',
+  brief:`<p>12 ta oziq-ovqat toʻplami, oldinda 3 kunlik yoʻl. Pythonda ikki xil boʻlish bor: <code>/</code> aniq javobni oʻnli kasr koʻrinishida beradi (<code>12 / 3</code> → <code>4.0</code>), <code>//</code> esa pastga yaxlitlangan butun son beradi (<code>12 // 3</code> → <code>4</code>). Haqiqiy qutilarni sanashda butun sonlar kerak.</p>`,
+  goal:`Ikkala oʻzgaruvchidan foydalanib, <em>butun sonli</em> boʻlish bilan kuniga nechta toʻplam toʻgʻri kelishini chiqaring. Kutilgan natija: <code>4</code>`,
+  starter:'rations = 12\ndays = 3\n# Butun sonli boʻlish...\n',
+  msgs:['Butun sonli boʻlishdan foydalaning: // operatori.','Hisobda rations oʻzgaruvchisidan foydalaning.'],
+  hints:['Butun sonli boʻlish operatori — ikkita qiya chiziq: //',
+         'print(rations // days)']},
+// ---- III bob ----
+'3-1':{title:'Chuqurlik oʻlchagichi',
+  brief:`<p>Daryodan oʻtish faqat 30 kulochdan sayozda xavfsiz. Taqqoslashlar ha/yoʻq savolini beradi va <code>True</code> yoki <code>False</code> deb javob qaytaradi:</p>
+<pre><code>5 &gt; 3     # True
+5 == 3    # False  (== "tengmi?" deb soʻraydi, = esa qiymat saqlaydi)
+5 != 3    # True   ("teng emasmi?")</code></pre>`,
+  goal:`Oʻlchagich <code>depth = 40</code> ni koʻrsatyapti. Chuqurlik 30 dan kattami yoki yoʻqligini chiqaring. Kutilgan natija: <code>True</code>`,
+  starter:'depth = 40\n# Taqqoslashning oʻzini chiqaring\n',
+  msgs:['Shunday taqqoslang: depth > 30'],
+  hints:['Taqqoslashni toʻgʻridan-toʻgʻri chiqarish mumkin: print(depth > 30)',
+         'True ni qoʻshtirnoqqa olmang — shart bajarilsa, Python bu soʻzni oʻzi chiqaradi.']},
+'3-2':{title:'Soʻqmoqdagi ayriliq',
+  brief:`<p>Oldinda ikki yoʻl, qaysi birini changalzor issigʻi hal qiladi. <code>if</code> oʻz blokini faqat shart <code>True</code> boʻlganda bajaradi; <code>else</code> qolgan barcha holatlarni ushlaydi. Har bir tarmoqqa tegishli qatorlar chekinish (4 ta boʻsh joy) bilan yoziladi:</p>
+<pre><code>if condition:
+    do_this()
+else:
+    do_that()</code></pre>`,
+  goal:`<code>temperature = 35</code> boʻlganda: 30 dan yuqori boʻlsa <code>Seek shade</code> ni, aks holda <code>March on</code> ni chiqaring. Kutilgan natija: <code>Seek shade</code>`,
+  starter:'temperature = 35\n# Yoʻlni tanlang\n',
+  msgs:['if operatoridan foydalaning.','Ikkinchi yoʻl uchun else tarmogʻini qoʻshing.'],
+  hints:['Shunday boshlang: if temperature > 30:  — oxiridagi ikki nuqtaga e\'tibor bering.',
+         'if (va else) ostidagi print 4 ta boʻsh joy bilan chekinib yozilishi kerak.']},
+'3-3':{title:'Ta\'minotchining qoidasi',
+  brief:`<p>Yoʻllar ikkitadan koʻpmi? <code>elif</code> ("aks holda, agar") <code>else</code> ga oʻtishdan oldin yana bir shartni tekshiradi. Python ularni yuqoridan pastga tekshiradi va faqat <em>birinchi</em> mos kelganini bajaradi:</p>
+<pre><code>if x == 0:
+    ...
+elif x &lt; 5:
+    ...
+else:
+    ...</code></pre>`,
+  goal:`<code>supplies = 2</code> boʻlganda: zaxira 0 ga teng boʻlsa <code>Turn back</code>, aks holda 5 dan kam boʻlsa <code>Ration carefully</code>, boʻlmasa <code>Full speed</code> ni chiqaring. Kutilgan natija: <code>Ration carefully</code>`,
+  starter:'supplies = 2\n# Uch tomonlama qaror\n',
+  msgs:['Oʻrtadagi holat uchun elif dan foydalaning.','Tenglikni == (ikkita tenglik belgisi) bilan tekshiring.'],
+  hints:['Uchta tarmoq: if supplies == 0: / elif supplies < 5: / else:',
+         'Har bir tarmoqda oʻz xabari bilan bitta chekinishli print boʻladi.']},
+// ---- IV bob ----
+'4-1':{title:'Yoʻl belgilarini sanash',
+  brief:`<p>Lagun soʻqmogʻida raqamlangan belgilar bor. <code>for</code> sikli oʻz chekinishli blokini har bir element uchun bir martadan takrorlaydi, <code>range(5)</code> esa 0, 1, 2, 3, 4 sonlarini beradi — 0 dan boshlanadi va 5 ga <em>yetmasdan</em> toʻxtaydi:</p>
+<pre><code>for i in range(3):
+    print(i)      # 0, keyin 1, keyin 2</code></pre>`,
+  goal:`Sikl yordamida 0 dan 4 gacha boʻlgan sonlarni har birini alohida qatorda chiqaring.`,
+  starter:'# Bitta sikl, natijada besh qator\n',
+  msgs:['for siklidan foydalaning.','Sonlarni hosil qilish uchun range() dan foydalaning.'],
+  hints:['for i in range(5):  — keyin chekinish bilan print(i).',
+         'range(5) oʻzi 5 dan oldin toʻxtaydi, shuning uchun aynan 0–4 ni beradi.']},
+'4-2':{title:'Shoʻngʻish oldidan sanoq',
+  brief:`<p>Lagunda marvarid uchun shoʻngʻishdan oldin teskari sanoq kerak. <code>range()</code> uchtagacha son qabul qiladi: <code>range(start, stop, step)</code>. <code>-1</code> qadam orqaga sanaydi — va baribir stop qiymatiga <em>yetmasdan</em> toʻxtaydi:</p>
+<pre><code>range(3, 0, -1)   # 3, 2, 1</code></pre>`,
+  goal:`5 dan 1 gacha teskari sanang (har bir son alohida qatorda), soʻng <code>Dive!</code> ni chiqaring.`,
+  starter:'# Teskari sanoq, keyin signal\n',
+  msgs:['Orqaga sanash uchun range() da -1 qadamdan foydalaning.'],
+  hints:['for i in range(5, 0, -1): 5, 4, 3, 2, 1 ni sanaydi.',
+         'print("Dive!") sikldan keyin keladi — chekinishsiz, shunda u bir marta bajariladi.']},
+'4-3':{title:'Marvaridlar hisobi',
+  brief:`<p>Gʻavvoslar avval 1 ta marvarid, keyin 2 ta, keyin 3 ta… 10 tagacha olib chiqishadi. Ularni jamlash uchun hisoblagichni noldan boshlang va har aylanishda oshirib boring — <code>total += n</code> bu <code>total = total + n</code> ning qisqa yozuvi:</p>
+<pre><code>total = 0
+for n in range(1, 4):
+    total += n     # 1, keyin 3, keyin 6</code></pre>`,
+  goal:`1 dan 10 gacha boʻlgan sonlarni qoʻshing va yigʻindini <em>bir marta, sikldan keyin</em> chiqaring. Kutilgan natija: <code>55</code>`,
+  starter:'total = 0\n# 1 dan 10 gacha sikl, yigʻindini oshirib boring\n',
+  msgs:['Yigʻindini += operatori bilan oshiring.','for siklidan foydalaning.'],
+  hints:['range(1, 11) 1 dan 10 gacha beradi — stop qiymati kirmasligini unutmang.',
+         'print(total) sikldan keyin, chekinishsiz yoziladi — sikl ichida boʻlsa, 10 marta chiqadi.']},
+// ---- V bob ----
+'5-1':{title:'Tizmaga yuk yigʻish',
+  brief:`<p>Soʻnggi koʻtarilish. <strong>Roʻyxat</strong> koʻp qiymatlarni tartib bilan, kvadrat qavs ichida saqlaydi. <code>.append()</code> oxiriga qoʻshadi, <code>len()</code> esa elementlarni sanaydi:</p>
+<pre><code>bag = ["flint"]
+bag.append("rope")
+print(bag)        # ['flint', 'rope']
+print(len(bag))   # 2</code></pre>`,
+  goal:`Yukka <code>"torch"</code> ni qoʻshing, butun roʻyxatni chiqaring, soʻng uning uzunligini chiqaring. Kutilgan natija:
+<pre><code>['rope', 'map', 'torch']
+3</code></pre>`,
+  starter:'pack = ["rope", "map"]\n# Mash\'alani qoʻshing, keyin hisobot bering\n',
+  msgs:['Mash\'alani pack.append(...) bilan qoʻshing.','Elementlarni len(pack) bilan sanang.'],
+  hints:['pack.append("torch") uni roʻyxat oxiriga qoʻshadi.',
+         'Keyin alohida qatorlarda print(pack) va print(len(pack)).']},
+'5-2':{title:'Jihozlarni tekshirish',
+  brief:`<p>Choʻqqiga hujumdan oldin har bir narsani tekshiring. <code>for</code> sikli roʻyxat boʻylab toʻgʻridan-toʻgʻri yuradi — <code>range()</code> kerak emas. Sikl oʻzgaruvchisi navbat bilan har bir elementni oladi:</p>
+<pre><code>for tool in ["axe", "saw"]:
+    print(tool)</code></pre>`,
+  goal:`<code>gear</code> roʻyxati boʻylab sikl yuriting va har bir elementni alohida qatorda chiqaring.`,
+  starter:'gear = ["compass", "flint", "net"]\n# Har bir narsani tekshiring\n',
+  msgs:['Roʻyxat boʻylab sikl yuriting: for item in gear:'],
+  hints:['for item in gear: — keyin ostida chekinish bilan print(item).',
+         'Sikl oʻzgaruvchisining nomini oʻzingiz tanlaysiz; u avval "compass", keyin "flint", keyin "net" ni oladi.']},
+'5-3':{title:'Choʻqqi karnayi',
+  brief:`<p>Choʻqqida har qanday alpinistni ismi bilan chaqiradigan karnay yasaysiz — bu <strong>funksiya</strong>: nomli, qayta ishlatiladigan blok. <code>def</code> uni e'lon qiladi, parametrlar qavs ichiga yoziladi, <code>return</code> esa qiymatni chaqirgan joyga qaytaradi:</p>
+<pre><code>def double(n):
+    return n * 2
+
+print(double(4))   # 8</code></pre>`,
+  goal:`<code>Hail, &lt;name&gt;!</code> satrini <em>qaytaradigan</em> <code>greet(name)</code> funksiyasini yozing, soʻng <code>greet("Ada")</code> va <code>greet("Grace")</code> ni chiqaring. Kutilgan natija:
+<pre><code>Hail, Ada!
+Hail, Grace!</code></pre>`,
+  starter:'def greet(name):\n    # salomni shu yerda qaytaring\n\n# Uni ikki marta chaqiring, har bir natijani chiqaring\n',
+  msgs:['Funksiyani shunday e\'lon qiling: def greet(name):','Funksiya ichida print emas, return dan foydalaning.'],
+  hints:['Funksiya ichida: return f"Hail, {name}!"',
+         'Funksiyadan pastda (chekinishsiz): print(greet("Ada")), keyin print(greet("Grace")).']},
+// ---- VI bob ----
+'6-1':{title:'Runlarni oʻqish',
+  brief:`<p>Tizmaning narigi tomonida gʻor devorlariga qadimiy runlar oʻyib yozilgan. Satr — bu <em>ketma-ketlik</em>: har bir belgining <strong>0</strong> dan boshlanadigan tartib raqami bor. Kvadrat qavs bitta belgini olib beradi, manfiy sonlar esa oxiridan sanaydi:</p>
+<pre><code>word = "TRAIL"
+print(word[0])    # T
+print(word[-1])   # L</code></pre>`,
+  goal:`<code>rune</code> ning birinchi belgisini, keyin oxirgisini alohida qatorlarda chiqaring. Kutilgan natija:
+<pre><code>P
+N</code></pre>`,
+  starter:'rune = "PYTHON"\n# Birinchi va oxirgi...\n',
+  msgs:['Birinchi belgini [0] bilan oling.','Oxirgi belgini [-1] bilan oling — manfiy indekslar oxiridan sanaydi.'],
+  hints:['Birinchi belgi rune[0] — tartib raqamlari 1 dan emas, 0 dan boshlanadi.',
+         'print(rune[0]), keyin print(rune[-1]).']},
+'6-2':{title:'Zulmatga qichqiriq',
+  brief:`<p>Gʻorlar javob qaytaradi. Satrlarning oʻz asboblari bor — nuqta orqali chaqiriladigan <strong>metodlar</strong>: <code>"hi".upper()</code> <code>"HI"</code> ni beradi. Sonlar kabi satrlarni ham koʻpaytirish mumkin: <code>"ha" * 3</code> — bu <code>"hahaha"</code>.</p>`,
+  goal:`<code>cry</code> ni katta harflarda chiqaring, keyin uni 3 marta takrorlab chiqaring. Kutilgan natija:
+<pre><code>ECHO
+echoechoecho</code></pre>`,
+  starter:'cry = "echo"\n# Qichqiring, keyin aks-sado qaytsin\n',
+  msgs:['Qichqiriq uchun .upper() metodidan foydalaning.','Satrni * 3 bilan takrorlang.'],
+  hints:['print(cry.upper()) — qavslar muhim; metodlar funksiyalar kabi chaqiriladi.',
+         'print(cry * 3) uchta nusxani orasida hech narsasiz yopishtiradi.']},
+'6-3':{title:'Shifrli devor',
+  brief:`<p>Devorga ogohlantirish yozilgan — lekin bitta soʻz notoʻgʻri. <code>.replace(old, new)</code> matnni almashtiradi, <code>in</code> operatori esa bir satr boshqasining ichida bormi deb soʻraydi va <code>True</code> yoki <code>False</code> qaytaradi:</p>
+<pre><code>"sun" in "sunset"    # True</code></pre>`,
+  goal:`Xabarni <code>"flee"</code> oʻrniga <code>"seek"</code> qoʻyib chiqaring, keyin asl xabarda <code>"cave"</code> bormi-yoʻqligini chiqaring. Kutilgan natija:
+<pre><code>seek the cave
+True</code></pre>`,
+  starter:'message = "flee the cave"\n# Soʻzni tuzating, keyin "cave" bormi tekshiring\n',
+  msgs:['Soʻzni .replace("flee", "seek") bilan almashtiring.','A\'zolikni in operatori bilan tekshiring.'],
+  hints:['print(message.replace("flee", "seek")) — replace yangi satr qaytaradi; asl satr oʻzgarmaydi.',
+         'print("cave" in message) — True ni qoʻshtirnoqqa olmang; uni tekshiruvning oʻzi beradi.']},
+// ---- VII bob ----
+'7-1':{title:'Arqon koʻprik',
+  brief:`<p><code>for</code> sikli oldindan ma'lum marta aylanadi. <code>while</code> sikli esa <em>sharti bajarilib turgan ekan</em> aylanaveradi — necha aylanish kerakligini bilmaganingizda aynan shu kerak. Sikl ichidagi biror narsa oxirga qarab siljishi shart, aks holda u hech qachon toʻxtamaydi:</p>
+<pre><code>fuel = 2
+while fuel &gt; 0:
+    fuel -= 1     # fuel = fuel - 1 ning qisqa yozuvi</code></pre>`,
+  goal:`while sikli bilan taxtalarni 3 dan 1 gacha teskari sanang, soʻng <code>Crossed!</code> ni chiqaring. Kutilgan natija:
+<pre><code>3
+2
+1
+Crossed!</code></pre>`,
+  starter:'planks = 3\n# taxtalar qolgan ekan...\n',
+  msgs:['while siklidan foydalaning.','Sikl ichida planks ni kamaytiring, aks holda u cheksiz aylanadi.'],
+  hints:['while planks > 0: — keyin chekinish bilan: print(planks) va planks -= 1.',
+         'print("Crossed!") sikldan keyin, chekinishsiz yoziladi.']},
+'7-2':{title:'Faqat juft toshlar',
+  brief:`<p>Botqoqdan oʻtish: faqat har ikkinchi tosh xavfsiz. <code>%</code> (modul) operatori boʻlishdagi <em>qoldiqni</em> beradi — <code>7 % 2</code> bu <code>1</code>. Demak, son aynan <code>n % 2 == 0</code> boʻlganda juft boʻladi.</p>`,
+  goal:`1 dan 10 gacha sikl yuriting va faqat juft sonlarni chiqaring. Kutilgan natija:
+<pre><code>2
+4
+6
+8
+10</code></pre>`,
+  starter:'# 1 dan 10 gacha har bir toshni tekshiring\n',
+  msgs:['Juftlikni tekshirish uchun % operatoridan foydalaning.','Saralash uchun sikl ichida if dan foydalaning.'],
+  hints:['for n in range(1, 11): — uning ichida esa if n % 2 == 0:.',
+         'print(n) ikki marta chekinadi: u if ichida, if esa for ichida.']},
+'7-3':{title:'Fizz qoʻshigʻi',
+  brief:`<p>Yovvoyi yerlarning ichkarisida dasturlashdagi eng qadimiy marosimga duch kelasiz — suhbatlardagi mashhur <strong>FizzBuzz</strong> masalasi. Yuqoriga sanang; 3 ga karralilarda <code>Fizz</code>, 5 ga karralilarda <code>Buzz</code>, ikkalasiga karralilarda <code>FizzBuzz</code> deng. Tuzoq: <em>ikkalasi</em> holatini birinchi tekshiring, aks holda unga hech qachon yetib borilmaydi.</p>`,
+  goal:`1 dan 15 gacha boʻlgan sonlar uchun: 3 ga ham, 5 ga ham boʻlinsa <code>FizzBuzz</code>, aks holda 3 ga boʻlinsa <code>Fizz</code>, aks holda 5 ga boʻlinsa <code>Buzz</code>, boʻlmasa sonning oʻzini chiqaring.`,
+  starter:'for n in range(1, 16):\n    # qoʻshigʻingiz shu yerda\n',
+  msgs:['Boʻlinishni % bilan tekshiring.','Holatlarni elif bilan zanjir qiling.'],
+  hints:['3 ga ham, 5 ga ham boʻlinish — 15 ga boʻlinish demakdir; avval n % 15 == 0 ni tekshiring.',
+         'Toʻrtta tarmoq: if n % 15 == 0 / elif n % 3 == 0 / elif n % 5 == 0 / else print(n).']},
+// ---- VIII bob ----
+'8-1':{title:'Pogʻonali sharshara',
+  brief:`<p>Sharshara kengayib boruvchi pogʻonalar boʻylab tushadi. Bu yerda yangi asbob yoʻq — sikl sizga oʻsib boruvchi sonni berishini va satrni koʻpaytirish uni takrorlashini allaqachon bilasiz. Ikkalasini birlashtiring — shakllar paydo boʻladi.</p>`,
+  goal:`Kengligi 1 dan 4 gacha boʻlgan yulduzcha zinapoyasini chiqaring. Kutilgan natija:
+<pre><code>*
+**
+***
+****</code></pre>`,
+  starter:'# Har bir qator — "*" ning qator raqamiga koʻpaytmasi\n',
+  msgs:['Qatorlarni sikl bilan yasang.','Har bir qatorni qoʻlda chiqarish oʻrniga "*" satrini sikl soniga koʻpaytiring.'],
+  hints:['for i in range(1, 5): sizga 1, 2, 3, 4 ni beradi.',
+         'Sikl ichida: print("*" * i).']},
+'8-2':{title:'Hisobchi',
+  brief:`<p>Qishloq hisobchisi qayta ishlatiladigan asbob xohlaydi: unga istalgan soʻzlar roʻyxatini bering — u nechtasi uzunligini qaytarsin. Bu lagundagi yigʻuvchi andozaning oʻzi, faqat funksiya ichiga oʻralgan — siz yozadigan haqiqiy Python kodining aksariyati shunday koʻrinishda.</p>`,
+  goal:`Roʻyxatdagi 4 tadan koʻp harfli satrlar sonini <em>qaytaradigan</em> <code>long_words(items)</code> funksiyasini yozing, soʻng <code>long_words(gear)</code> ni chiqaring. Kutilgan natija: <code>2</code>`,
+  starter:'def long_words(items):\n    # 4 harfdan uzun elementlarni sanang\n\ngear = ["fern", "orchid", "moss", "liana"]\nprint(long_words(gear))\n',
+  msgs:['Funksiyani e\'lon qiling: def long_words(items):','Har bir soʻzni len() bilan oʻlchang.','Sonni funksiyadan qaytaring.'],
+  hints:['Funksiya ichida: total = 0 dan boshlang, for w in items: sikl yuriting va if len(w) > 4: boʻlsa total ga 1 qoʻshing.',
+         'return total funksiya oxirida — bir marta chekinib, sikldan tashqarida yoziladi.']},
+'8-3':{title:'Orollar yuragi',
+  brief:`<p>Soʻnggi xona. Jurnalingizda har bir safarning kunlar soni yozilgan — Pythonda esa butun roʻyxatni "yutadigan" ichki funksiyalar bor: <code>max()</code>, <code>min()</code> va <code>sum()</code>. Natijalarni f-satrlarga toʻqing va soʻnggi hisobotingizni topshiring.</p>`,
+  goal:`<code>trek</code> roʻyxatidan foydalanib, hisobotning uchta qatorini chiqaring. Kutilgan natija:
+<pre><code>peak: 19
+valley: 3
+total: 41</code></pre>`,
+  starter:'trek = [12, 7, 19, 3]\n# choʻqqi, vodiy, jami\n',
+  msgs:['Hisobot qatorlarini f-satrlar bilan formatlang.','Ishni max(), min() va sum() bajarsin.'],
+  hints:['max(trek) — 19, min(trek) — 3, sum(trek) — 41; ularni toʻgʻridan-toʻgʻri jingalak qavs ichida chaqirish mumkin.',
+         'Har bir qator — bitta print, masalan print(f"peak: {max(trek)}").']},
+// ---- IX bob ----
+'9-1':{title:'Yirtilgan xarita',
+  brief:`<p>Changalzor ortida vayron boʻlgan arxiv bor, uning eng yaxshi xaritasi esa ikkiga yirtilgan. <code>word[0]</code> bitta belgini olishini allaqachon bilasiz. <strong>Kesim</strong> esa butun boʻlakni oladi: <code>word[start:stop]</code> <code>start</code> dan boshlab <code>stop</code> gacha — lekin uni qoʻshmasdan — oladi. Bir tomonni boʻsh qoldirsangiz "boshidan" yoki "oxirigacha" degani boʻladi, uchinchi son esa qadamni bildiradi:</p>
+<pre><code>word = "LAGOON"
+print(word[0:3])    # LAG
+print(word[3:])     # OON
+print(word[::-1])   # NOOGAL  (-1 qadam orqaga yuradi)</code></pre>`,
+  goal:`<code>scroll</code> ning dastlabki 7 harfini, keyin 7-oʻrindan boshlab qolgan hammasini, keyin butun oʻramni teskari tartibda chiqaring. Kutilgan natija:
+<pre><code>SERPENT
+ISLES
+SELSITNEPRES</code></pre>`,
+  starter:'scroll = "SERPENTISLES"\n# Uchta kesim...\n',
+  msgs:['Dastlabki yetti harfni kesim bilan oling: scroll[:7]','Qolganini scroll[7:] bilan oling — boʻsh stop "oxirigacha" degani.','-1 qadam bilan teskari qiling: scroll[::-1]'],
+  hints:['stop soni hech qachon kirmaydi, shuning uchun scroll[:7] 0 dan 6 gacha oʻrinlarni — aynan 7 harfni beradi.',
+         'print(scroll[:7]), print(scroll[7:]), print(scroll[::-1]).']},
+'9-2':{title:'Ekipaj roʻyxatini tuzatish',
+  brief:`<p>Arxivdagi ekipaj roʻyxati eskirgan. Satrlardan farqli oʻlaroq, roʻyxatlarni joyida oʻzgartirish mumkin. Elementni almashtirish uchun oʻringa qiymat bering, bittasini orasiga qistirish uchun <code>.insert(position, item)</code>, qiymati boʻyicha olib tashlash uchun esa <code>.remove(item)</code> dan foydalaning:</p>
+<pre><code>boats = ["raft", "skiff"]
+boats[0] = "canoe"        # ['canoe', 'skiff']
+boats.insert(1, "barge")  # ['canoe', 'barge', 'skiff']
+boats.remove("skiff")     # ['canoe', 'barge']</code></pre>`,
+  goal:`Bram nafaqaga chiqdi: uni (1-oʻrin) <code>"Dev"</code> bilan almashtiring. Keyin <code>"Zia"</code> ni eng boshiga qoʻying, <code>"Cleo"</code> ni olib tashlang va roʻyxatni chiqaring. Kutilgan natija: <code>['Zia', 'Ada', 'Dev']</code>`,
+  starter:'crew = ["Ada", "Bram", "Cleo"]\n# Almashtiring, qoʻshing, olib tashlang, keyin chiqaring\n',
+  msgs:['Bramni uning oʻrniga qiymat berib almashtiring: crew[1] = "Dev"','Zia ni crew.insert(0, "Zia") bilan qoʻshing.','Cleo ni crew.remove("Cleo") bilan olib tashlang.'],
+  hints:['Avval almashtiring — Zia boshiga qoʻyilgach, hamma bir oʻrin oʻngga suriladi.',
+         'crew[1] = "Dev", keyin crew.insert(0, "Zia"), keyin crew.remove("Cleo"), keyin print(crew).']},
+'9-3':{title:'Arxivchining koʻrsatkichi',
+  brief:`<p>Arxivdagi har bir oʻram oʻz soʻzlari boʻyicha roʻyxatga olingan. <code>.split()</code> satrni soʻzlar roʻyxatiga boʻladi, <code>"-".join(words)</code> esa roʻyxatni boʻlaklar orasiga <code>-</code> qoʻyib, yana bitta satrga yopishtiradi. Biror narsa <em>yoʻqligini</em> soʻrash uchun <code>in</code> ni <code>not in</code> ga aylantiring:</p>
+<pre><code>parts = "salt and rope".split()   # ['salt', 'and', 'rope']
+print("rope" in parts)            # True
+print("lamp" not in parts)        # True
+print("+".join(parts))            # salt+and+rope</code></pre>`,
+  goal:`<code>line</code> ni soʻzlarga boʻling, soʻng chiqaring: nechta soʻz borligini, <code>"gate"</code> ular orasida bormi, <code>"boat"</code> ular orasida <em>yoʻqmi</em>, va chiziqcha bilan birlashtirilgan soʻzlarni. Kutilgan natija:
+<pre><code>6
+True
+True
+the-river-hides-the-eastern-gate</code></pre>`,
+  starter:'line = "the river hides the eastern gate"\nwords = line.split()\n# Toʻrt qatorli hisobot\n',
+  msgs:['Qatorni .split() bilan soʻzlarga boʻling.','Yoʻq soʻzni not in bilan tekshiring.','Soʻzlarni "-".join(words) bilan qayta yopishtiring.'],
+  hints:['len(words) roʻyxat elementlarini sanaydi; "gate" in words a\'zolikni tekshiradi.',
+         'Biriktiruvchi belgi .join dan oldin yoziladi: print("-".join(words)).']},
+// ---- X bob ----
+'10-1':{title:'Narxlar taxtasi',
+  brief:`<p>Savdo punktiga yetib keldingiz. Uning narxlar taxtasi — <strong>lugʻat</strong>: jingalak qavs ichidagi <em>kalit → qiymat</em> juftliklari toʻplami. Qiymatni kvadrat qavsda kalit orqali toping; kalitga qiymat bersangiz, u qoʻshiladi yoki oʻzgaradi:</p>
+<pre><code>ages = {"Ada": 31, "Bram": 27}
+print(ages["Ada"])   # 31
+ages["Cleo"] = 40     # yangi juftlik qoʻshadi
+ages["Ada"] = 32      # mavjudini oʻzgartiradi</code></pre>`,
+  goal:`Taxtaga <code>"salt"</code> ni <code>3</code> narxda qoʻshing, chiroq narxini <code>15</code> ga koʻtaring, soʻng chiroq narxini va butun taxtani chiqaring. Kutilgan natija:
+<pre><code>15
+{'rope': 5, 'lamp': 15, 'salt': 3}</code></pre>`,
+  starter:'prices = {"rope": 5, "lamp": 12}\n# Taxtani yangilang, keyin hisobot bering\n',
+  msgs:['Tuzni uning kalitiga qiymat berib qoʻshing: prices["salt"] = 3','Chiroq narxini prices["lamp"] ga qiymat berib oʻzgartiring.'],
+  hints:['prices["salt"] = 3 juftlik qoʻshadi; prices["lamp"] = 15 eski 12 ni almashtiradi.',
+         'Keyin print(prices["lamp"]) va print(prices). Yangi kalitlar oxirida paydo boʻladi.']},
+'10-2':{title:'Daftarni oʻqish',
+  brief:`<p>Savdogar zaxirani ovoz chiqarib oʻqib berishni xohlaydi. <code>stock.items()</code> boʻylab sikl har bir juftlikni bir vaqtda kalit va qiymat sifatida beradi — siklga vergul bilan ajratilgan ikkita nom bering:</p>
+<pre><code>for name, age in ages.items():
+    print(name, "is", age)</code></pre>`,
+  goal:`Har bir elementni <code>name: count</code> koʻrinishida chiqaring — lekin soni 0 boʻlsa, oʻrniga <code>name: SOLD OUT</code> ni chiqaring. Kutilgan natija:
+<pre><code>rope: 3
+lamp: SOLD OUT
+salt: 7</code></pre>`,
+  starter:'stock = {"rope": 3, "lamp": 0, "salt": 7}\n# Daftarning har bir qatorini oʻqing\n',
+  msgs:['Kalit va qiymatlarni birga olish uchun stock.items() boʻylab sikl yuriting.','Siklga ikkita nom bering: for item, count in stock.items():'],
+  hints:['for item, count in stock.items(): — keyin sikl ichida if count == 0:.',
+         'f-satrlardan foydalaning: print(f"{item}: SOLD OUT") va else da print(f"{item}: {count}").']},
+'10-3':{title:'Qushlarni roʻyxatga olish',
+  brief:`<p>Savdo punkti qushlarni sanab chiqish uchun haq toʻlaydi. Narsalarni sanash — lugʻatning sevimli ishi. Gap <code>.get(key, 0)</code> da: u joriy sonni qaytaradi, kalit hali boʻlmasa esa 0 ni — shuning uchun ilgari koʻrmagan qushingizda dastur hech qachon yiqilmaydi:</p>
+<pre><code>tally = {}
+tally["owl"] = tally.get("owl", 0) + 1   # {'owl': 1}
+tally["owl"] = tally.get("owl", 0) + 1   # {'owl': 2}</code></pre>`,
+  goal:`<code>sightings</code> boʻylab sikl yuriting va har bir qushni <code>counts</code> ga sanab qoʻshing, soʻng uni chiqaring. Kutilgan natija: <code>{'parrot': 3, 'heron': 2, 'ibis': 1}</code>`,
+  starter:'sightings = ["parrot", "heron", "parrot", "ibis", "heron", "parrot"]\ncounts = {}\n# Har bir qushni sanang\n',
+  msgs:['Kuzatuvlar boʻylab sikl yuriting.','Yangi qushlar noldan boshlanishi uchun counts.get(bird, 0) dan foydalaning.'],
+  hints:['for bird in sightings: — ichida counts[bird] ni yangilang.',
+         'counts[bird] = counts.get(bird, 0) + 1, sikldan keyin esa print(counts).']},
+// ---- XI bob ----
+'11-1':{title:'Oʻzgarmas koordinatalar',
+  brief:`<p>Ikki daryo vodiyni ikkiga boʻladi, qarorgohingiz koordinatalari esa toshga oʻyib yozilgan. <strong>Kortej</strong> — oddiy qavsdagi roʻyxatga oʻxshaydi, lekin uni hech qachon oʻzgartirib boʻlmaydi. Uni alohida oʻzgaruvchilarga <em>yoyish</em> mumkin, xuddi shu usul ikki oʻzgaruvchini bir qatorda almashtiradi:</p>
+<pre><code>point = (3, 9)
+a, b = point     # a — 3, b — 9
+a, b = b, a      # endi a — 9, b — 3</code></pre>`,
+  goal:`<code>camp</code> ni <code>x</code> va <code>y</code> ga yoying va ularni chiqaring; soʻng ularni bir qatorda almashtiring va yana chiqaring. Kutilgan natija:
+<pre><code>x=12 y=48
+x=48 y=12</code></pre>`,
+  starter:'camp = (12, 48)\n# Yoying, chiqaring, almashtiring, chiqaring\n',
+  msgs:['Kortejni yoying: x, y = camp','Bir qatorda almashtiring: x, y = y, x'],
+  hints:['x, y = camp x ga 12 ni, y ga 48 ni joylaydi.',
+         'x, y = y, x dan oldin va keyin print(f"x={x} y={y}") bilan chiqaring.']},
+'11-2':{title:'Qayiqlarni raqamlash',
+  brief:`<p>Har bir qayiqning tumshugʻiga raqam yozilishi kerak. <code>enumerate()</code> roʻyxat boʻylab yuradi va har bir element bilan birga hisoblagichni ham beradi. Agar <code>start=</code> bilan boshqacha aytmasangiz, u 0 dan sanaydi:</p>
+<pre><code>for i, tool in enumerate(["axe", "saw"], start=1):
+    print(i, tool)    # 1 axe, keyin 2 saw</code></pre>`,
+  goal:`Qayiqlarni 1 dan boshlanadigan raqamli roʻyxat qilib chiqaring. Kutilgan natija:
+<pre><code>1. Heron
+2. Otter
+3. Kingfisher</code></pre>`,
+  starter:'canoes = ["Heron", "Otter", "Kingfisher"]\n# Ularni 1 dan raqamlang\n',
+  msgs:['Sanashni enumerate() bajarsin.'],
+  hints:['for i, name in enumerate(canoes, start=1):',
+         'Sikl ichida: print(f"{i}. {name}") — nuqta va boʻsh joyga e\'tibor bering.']},
+'11-3':{title:'Daryolar qoʻshilgan joy',
+  brief:`<p>Bir-biriga mos keluvchi ikki roʻyxat — eshkakchilar va ularning eshkak urishlari soni — ikki daryo kabi qoʻshiladi. <code>zip()</code> ular boʻylab yonma-yon yuradi va har aylanishda har biridan bittadan element beradi:</p>
+<pre><code>for name, age in zip(["Ada", "Bram"], [31, 27]):
+    print(name, age)   # Ada 31, keyin Bram 27</code></pre>`,
+  goal:`Har bir eshkakchi uchun bitta qator, soʻng eshkak urishlarining umumiy sonini chiqaring. Kutilgan natija:
+<pre><code>Ada rowed 120 strokes
+Bram rowed 95 strokes
+Cleo rowed 140 strokes
+Total: 355</code></pre>`,
+  starter:'rowers = ["Ada", "Bram", "Cleo"]\nstrokes = [120, 95, 140]\n# Ularni juftlang\n',
+  msgs:['Ikkala roʻyxat boʻylab zip(rowers, strokes) bilan birga yuring.'],
+  hints:['for name, count in zip(rowers, strokes): keyin print(f"{name} rowed {count} strokes").',
+         'Sikldan keyin, chekinishsiz: print(f"Total: {sum(strokes)}").']},
+// ---- XII bob ----
+'12-1':{title:'Qator-qator toshlar',
+  brief:`<p>Saralash toshlarini ogʻirligi boʻyicha terib chiqish kerak. <code>sorted(items)</code> <em>yangi</em> saralangan roʻyxat qaytaradi va asl roʻyxatga tegmaydi. Kattasidan kichigiga saralash uchun <code>reverse=True</code> qoʻshing:</p>
+<pre><code>nums = [3, 1, 2]
+print(sorted(nums))                 # [1, 2, 3]
+print(sorted(nums, reverse=True))   # [3, 2, 1]
+print(nums)                         # [3, 1, 2] — oʻzgarmagan</code></pre>
+<p>(Roʻyxatlarda <code>nums.sort()</code> ham bor — u roʻyxatning oʻzini saralaydi va hech narsa qaytarmaydi.)</p>`,
+  goal:`Ogʻirliklarni avval yengilidan boshlab, keyin ogʻiridan boshlab saralab chiqaring, soʻng oʻzgarmaganini isbotlash uchun asl roʻyxatni chiqaring. Kutilgan natija:
+<pre><code>[2, 4, 7, 9]
+[9, 7, 4, 2]
+[7, 2, 9, 4]</code></pre>`,
+  starter:'weights = [7, 2, 9, 4]\n# Ikki xil saralang, keyin aslini koʻrsating\n',
+  msgs:['Asl roʻyxat oʻzgarmasligi uchun sorted() dan foydalaning.','Ogʻiridan boshlab reverse=True bilan saralang.'],
+  hints:['Birinchi qator uchun print(sorted(weights)).',
+         'print(sorted(weights, reverse=True)), keyin print(weights).']},
+'12-2':{title:'Nom uzunligi boʻyicha',
+  brief:`<p>Tosh qoʻriqchisi orollarni alifbo boʻyicha emas, nomlarining uzunligi boʻyicha saralaydi. <code>key=</code> argumenti <code>sorted()</code> ga nimani taqqoslashni aytadi: unga funksiya bering, har bir element shu funksiya javobi boʻyicha tartiblanadi. <code>max()</code> va <code>min()</code> ham <code>key=</code> qabul qiladi:</p>
+<pre><code>sorted(["ccc", "a", "bb"], key=len)   # ['a', 'bb', 'ccc']
+max(["ccc", "a", "bb"], key=len)      # 'ccc'</code></pre>
+<p>E'tibor bering: <code>key=len()</code> emas, <code>key=len</code> — siz funksiyaning oʻzini berasiz, Python uni oʻzi chaqiradi.</p>`,
+  goal:`Orollarni eng qisqa nomlisidan boshlab saralab chiqaring, keyin eng uzun nomli orolni chiqaring. Kutilgan natija:
+<pre><code>['Ash', 'Coil', 'Rattle', 'Fangmere']
+Fangmere</code></pre>`,
+  starter:'islands = ["Coil", "Fangmere", "Rattle", "Ash"]\n# Uzunlik boʻyicha saralang, keyin eng uzunini toping\n',
+  msgs:['Nom uzunligi boʻyicha key=len bilan tartiblang.','Eng uzunini max(..., key=len) bilan toping.'],
+  hints:['print(sorted(islands, key=len))',
+         'print(max(islands, key=len))']},
+'12-3':{title:'Reyting jadvali',
+  brief:`<p>Ekspeditsiya razvedkachilarini tartiblash vaqti keldi. <code>scores.items()</code> <code>(name, score)</code> juftliklarini beradi, lekin juftliklarni saralash avval nomlarni taqqoslaydi. <strong>lambda</strong> — joyida yoziladigan kichik nomsiz funksiya: <code>lambda pair: pair[1]</code> "juftlik berilsa, uning ikkinchi elementi bilan javob ber" degani:</p>
+<pre><code>pairs = [("b", 2), ("a", 9)]
+sorted(pairs, key=lambda pair: pair[1])   # [('b', 2), ('a', 9)]</code></pre>
+<p>Keyin <code>[:3]</code> kabi kesim faqat eng yaxshi uchtasini qoldiradi.</p>`,
+  goal:`Eng yaxshi uchta razvedkachini, eng yuqori balldan boshlab chiqaring. Kutilgan natija:
+<pre><code>1. Cleo 98
+2. Ada 91
+3. Eli 88</code></pre>`,
+  starter:'scores = {"Ada": 91, "Bram": 78, "Cleo": 98, "Dev": 85, "Eli": 88}\n# Tartiblang, uchtasini qoldiring, chiqaring\n',
+  msgs:['Juftliklarni ball boʻyicha key=lambda pair: pair[1] bilan saralang.','Faqat eng yaxshi uchtasini [:3] kesimi bilan qoldiring.'],
+  hints:['ranked = sorted(scores.items(), key=lambda pair: pair[1], reverse=True)',
+         'for place, (name, score) in enumerate(ranked[:3], start=1): print(f"{place}. {name} {score}")']},
+// ---- XIII bob ----
+'13-1':{title:'Standart sozlamalar',
+  brief:`<p>Orol ustaxonasi deyarli hamma narsani temirdan quyadi. Parametr <strong>standart qiymatga</strong> ega boʻlishi mumkin: chaqiruvchi bu argumentni tushirib qoldirsa, standart qiymat ishlatiladi. Standart qiymatli parametrlar qiymatsizlaridan keyin yoziladi:</p>
+<pre><code>def brew(drink, sugar=1):
+    return f"{drink} with {sugar} sugar"
+
+brew("tea")        # 'tea with 1 sugar'
+brew("tea", 3)     # 'tea with 3 sugar'</code></pre>`,
+  goal:`<code>"&lt;metal&gt; &lt;item&gt;"</code> ni qaytaradigan <code>forge(item, metal="iron")</code> funksiyasini yozing. <code>forge("blade")</code> va <code>forge("bell", "bronze")</code> ni chiqaring. Kutilgan natija:
+<pre><code>iron blade
+bronze bell</code></pre>`,
+  starter:'def forge(item, metal="iron"):\n    # quyilgan narsani qaytaring\n\n# Temirchi uchun ikkita buyurtma\n',
+  msgs:['Uni shunday e\'lon qiling: def forge(item, metal="iron"):','Satrni qaytaring — funksiya ichida print qilmang.'],
+  hints:['Ichida: return f"{metal} {item}"',
+         'Keyin print(forge("blade")) va print(forge("bell", "bronze")).']},
+'13-2':{title:'Bir yoʻla ikki javob',
+  brief:`<p>Ustaxona termometri har bir oʻlchovni yozib boradi, temirchi esa eng sovuq va eng issigʻini bilmoqchi. Funksiya vergul bilan ajratilgan bir nechta qiymat qaytarishi mumkin — ular bitta kortej boʻlib qaytadi, siz esa uni yetib kelganda yoyasiz:</p>
+<pre><code>def first_last(items):
+    return items[0], items[-1]
+
+a, b = first_last([4, 5, 6])   # a — 4, b — 6</code></pre>`,
+  goal:`Eng past va eng yuqori oʻlchovni qaytaradigan <code>extremes(temps)</code> funksiyasini yozing. Natijani <code>lo, hi</code> ga yoying va chiqaring. Kutilgan natija: <code>low 27, high 35</code>`,
+  starter:'def extremes(temps):\n    # ikkita qiymat qaytaring\n\nreadings = [31, 27, 35, 29]\n# yoying va hisobot bering\n',
+  msgs:['Ikkala qiymatni vergul bilan ajratib qaytaring.','Javobni yoying: lo, hi = extremes(readings)'],
+  hints:['return min(temps), max(temps)',
+         'lo, hi = extremes(readings), keyin print(f"low {lo}, high {hi}").']},
+'13-3':{title:'Burama zina',
+  brief:`<p>Ustaxona ostida burama zina cheksiz pastga tushib ketadi — yoki shunday tuyuladi. <strong>Rekursiv</strong> funksiya kichikroq masala uchun oʻzini oʻzi chaqiradi. Unga burilishni toʻxtatadigan <em>asosiy holat</em> kerak, aks holda u hech qachon tubiga yetmaydi:</p>
+<pre><code>def total(n):
+    if n == 0:            # asosiy holat: eng pastki zina
+        return 0
+    return n + total(n - 1)
+
+print(total(4))   # 4 + 3 + 2 + 1 + 0 = 10</code></pre>`,
+  goal:`<code>factorial(n)</code> ni rekursiv yozing — <code>n</code> 1 yoki undan kichik boʻlsa 1, aks holda <code>n * factorial(n - 1)</code>. <code>factorial(5)</code> va <code>factorial(10)</code> ni chiqaring. Kutilgan natija:
+<pre><code>120
+3628800</code></pre>`,
+  starter:'def factorial(n):\n    # avval asosiy holat, keyin rekursiv qadam\n\nprint(factorial(5))\nprint(factorial(10))\n',
+  msgs:['factorial(n) ni e\'lon qiling.','Funksiya oʻzini oʻzi chaqirsin: factorial(n - 1).'],
+  hints:['Asosiy holat: if n <= 1: return 1',
+         'Aks holda: return n * factorial(n - 1)']},
+// ---- XIV bob ----
+'14-1':{title:'Naqsh toʻqish',
+  brief:`<p>Dastgoh toʻquvchilari butun roʻyxatlarni bitta qatorda yasaydi. <strong>Roʻyxat generatori</strong> (list comprehension) gapga oʻxshab oʻqiladi: <em>shu ifoda, ana u ketma-ketlikdagi har bir element uchun</em>:</p>
+<pre><code>doubled = [n * 2 for n in [1, 2, 3]]   # [2, 4, 6]</code></pre>
+<p>U boʻsh roʻyxat, sikl va <code>.append()</code> qiladigan ishni bajaradi — bitta qatorda.</p>`,
+  goal:`Roʻyxat generatori bilan 1 dan 6 gacha sonlarning kvadratlarini yasang va chiqaring. Kutilgan natija: <code>[1, 4, 9, 16, 25, 36]</code>`,
+  starter:'# Roʻyxatni bitta qatorda toʻqing\nsquares = []\nprint(squares)\n',
+  msgs:['Uni generator bilan yasang: [... for n in ...]'],
+  hints:['range(1, 7) 1 dan 6 gacha beradi.',
+         'squares = [n * n for n in range(1, 7)]']},
+'14-2':{title:'Pishgan mevalarni terish',
+  brief:`<p>Generator oxiriga <code>if</code> qoʻshsangiz, u filtrga aylanadi — faqat tekshiruvdan oʻtgan elementlar yangi roʻyxatga kiradi. Satrlarda buning uchun qulay tekshiruv bor: <code>.startswith()</code>:</p>
+<pre><code>[w for w in ["ant", "bee", "asp"] if w.startswith("a")]   # ['ant', 'asp']</code></pre>`,
+  goal:`Faqat <code>"m"</code> bilan boshlanadigan mevalarni katta harflarda qoldiring. Kutilgan natija: <code>['MANGO', 'MELON', 'MAMEY']</code>`,
+  starter:'fruits = ["mango", "kiwi", "melon", "fig", "mamey"]\n# Bitta qatorda filtrlang va oʻzgartiring\n',
+  msgs:['Generator ichida filtrlang: [... for f in fruits if ...]','Har bir mevani .startswith("m") bilan tekshiring.'],
+  hints:['Boshidagi ifoda har bir elementni oʻzgartirishi mumkin: f.upper()',
+         'print([f.upper() for f in fruits if f.startswith("m")])']},
+'14-3':{title:'Kunduzmi yoki tun',
+  brief:`<p>Dastgohning soʻnggi naqshi roʻyxat ichida tanlov talab qiladi. <strong>Shartli ifoda</strong> if/else ni bitta qatorga sigʻdiradi: <code>a if condition else b</code>. Python esa xuddi matematikadagidek taqqoslashlarni zanjir qilishga ruxsat beradi:</p>
+<pre><code>age = 15
+label = "teen" if 13 &lt;= age &lt; 20 else "not a teen"   # 'teen'</code></pre>`,
+  goal:`Har bir soatni 6 dan 18 gacha (18 kirmaydi) boʻlsa <code>"day"</code>, aks holda <code>"night"</code> deb belgilang. Generatordan foydalaning va roʻyxatni chiqaring. Kutilgan natija: <code>['day', 'day', 'night', 'night']</code>`,
+  starter:'hours = [6, 13, 21, 2]\n# Har bir soatga bitta belgi\n',
+  msgs:['Shartli ifoda bilan tanlang: "day" if ... else "night"','Roʻyxatni generator bilan yasang.'],
+  hints:['Tekshiruv — 6 <= h < 18, ya\'ni zanjirli taqqoslash.',
+         'print(["day" if 6 <= h < 18 else "night" for h in hours])']},
+// ---- XV bob ----
+'15-1':{title:'Buzuq oʻlchovlar',
+  brief:`<p>Boʻron qirgʻoqni urib, asboblarni chalkashtirib yubordi. Odatda xato butun dasturingizni toʻxtatadi. <code>try</code>/<code>except</code> esa uni ushlab qoladi: Python <code>try</code> blokini bajaradi, mos xato yuz bersa, <code>except</code> ga sakraydi va ishini davom ettiradi:</p>
+<pre><code>try:
+    n = int("seven")
+except ValueError:
+    print("that's not a number")</code></pre>`,
+  goal:`Oʻlchovlarni <code>int()</code> bilan qoʻshing. Ulardan biri son boʻlmasa, <code>skipped &lt;reading&gt;</code> ni chiqaring va davom eting. Oxirida yigʻindini chiqaring. Kutilgan natija:
+<pre><code>skipped storm
+total: 49</code></pre>`,
+  starter:'readings = ["12", "7", "storm", "30"]\ntotal = 0\n# Har birini aylantiring, buzuqlaridan omon qoling\n',
+  msgs:['Aylantirishni try: blokiga oling.','Aniq xatoni ushlang: except ValueError:'],
+  hints:['for r in readings: keyin ichida try: total += int(r)',
+         'except ValueError: print(f"skipped {r}") — sikldan keyin esa print(f"total: {total}").']},
+'15-2':{title:'Oʻljani boʻlishish',
+  brief:`<p>Baliqchi qayiqlar kunlik oʻljani teng boʻlishadi — agar birorta qayiq qaytmagan boʻlsa-chi? Nolga boʻlish <code>ZeroDivisionError</code> xatosini chiqaradi. Uni funksiya ichida ushlang va xavfsiz javob qaytaring, shunda chaqiruvchi bu haqda qaygʻurmaydi:</p>
+<pre><code>def safe_half(n, d):
+    try:
+        return n / d
+    except ZeroDivisionError:
+        return None</code></pre>`,
+  goal:`<code>share(fish, boats)</code> ni tugating: <code>fish // boats</code> ni qaytarsin, qayiq boʻlmasa esa <code>0</code> ni. Kutilgan natija:
+<pre><code>5
+0</code></pre>`,
+  starter:'def share(fish, boats):\n    # xavfsiz boʻling\n\nprint(share(20, 4))\nprint(share(9, 0))\n',
+  msgs:['Funksiya ichida except ZeroDivisionError: ni ushlang.','Butun baliqlarni // bilan boʻling.'],
+  hints:['try: return fish // boats',
+         'except ZeroDivisionError: return 0 — ikkala qator ham funksiya ichida chekinib yoziladi.']},
+'15-3':{title:'Xavotir koʻtarish',
+  brief:`<p>Baʼzan <em>sizning</em> kodingiz qichqirishi kerak. <code>raise</code> ataylab xabarli xato chiqaradi. Funksiyani chaqirgan kishi uni ushlashi mumkin — <code>except ValueError as e</code> esa xatoning oʻzini beradi, shunda uning xabarini chiqarish mumkin:</p>
+<pre><code>def check_age(n):
+    if n &lt; 0:
+        raise ValueError("age can't be negative")
+    return n
+
+try:
+    check_age(-3)
+except ValueError as e:
+    print(e)    # age can't be negative</code></pre>`,
+  goal:`<code>set_sail(wind)</code> shamol 40 dan kuchli boʻlsa <code>wind too strong: &lt;wind&gt;</code> xabarli <code>ValueError</code> chiqarsin, aks holda <code>"sailing"</code> ni qaytarsin. Siklda uni ushlang va <code>Stay ashore: &lt;message&gt;</code> ni chiqaring. Kutilgan natija:
+<pre><code>sailing
+Stay ashore: wind too strong: 55</code></pre>`,
+  starter:'def set_sail(wind):\n    # shamol 40 dan kuchli boʻlsa xato chiqaring\n    return "sailing"\n\nfor wind in [12, 55]:\n    # suzib koʻring, xavotirni ushlang\n    print(set_sail(wind))\n',
+  msgs:['Xavotirni raise ValueError(...) bilan koʻtaring.','Xabarni chiqarish uchun uni except ValueError as e: bilan ushlang.'],
+  hints:['Funksiyada: if wind > 40: raise ValueError(f"wind too strong: {wind}")',
+         'Siklda: try: print(set_sail(wind)) / except ValueError as e: print(f"Stay ashore: {e}")']},
+// ---- XVI bob ----
+'16-1':{title:'Qayiq chizmasi',
+  brief:`<p>Ustalar gildiyasi chizmalar asosida ishlaydi. <strong>Klass</strong> — bu chizma; undan yasalgan har bir narsa <em>obyekt</em> deyiladi. Maxsus <code>__init__</code> metodi obyekt yasalayotganda ishga tushadi, <code>self</code> esa yasalayotgan obyektning oʻzi — uning ma'lumotlarini <code>self.something</code> koʻrinishida saqlang:</p>
+<pre><code>class Tent:
+    def __init__(self, colour, beds):
+        self.colour = colour
+        self.beds = beds
+
+t = Tent("green", 2)
+print(t.colour)    # green</code></pre>`,
+  goal:`Har bir qayiq oʻzining <code>name</code> va <code>seats</code> qiymatlarini saqlaydigan <code>Canoe</code> klassini yozing. Pastdagi kod ikkita qayiq yasab, ularni chiqaradi. Kutilgan natija:
+<pre><code>Heron seats 4
+Otter seats 2</code></pre>`,
+  starter:'class Canoe:\n    def __init__(self, name, seats):\n        # ikkala ma\'lumotni self da saqlang\n\nheron = Canoe("Heron", 4)\notter = Canoe("Otter", 2)\nfor c in [heron, otter]:\n    print(f"{c.name} seats {c.seats}")\n',
+  msgs:['class Canoe: chizmasini saqlab qoling.','Nomni saqlang: self.name = name','Oʻrindiqlarni saqlang: self.seats = seats'],
+  hints:['__init__ ichida, ikki marta chekinib: self.name = name',
+         'Keyingi qatorda esa: self.seats = seats']},
+'16-2':{title:'Chiroq yogʻi',
+  brief:`<p>Obyektlar faqat ma'lumot saqlamaydi — ular ish ham <em>bajaradi</em>. <strong>Metod</strong> — klass ichidagi funksiya. Uning birinchi parametri doim <code>self</code>, shuning uchun u oʻsha obyektning oʻz ma'lumotlarini oʻqiy va oʻzgartira oladi:</p>
+<pre><code>class Counter:
+    def __init__(self):
+        self.count = 0
+    def bump(self):
+        self.count += 1
+
+c = Counter()
+c.bump()
+print(c.count)   # 1</code></pre>`,
+  goal:`<code>Lantern</code> ga ikkita metod qoʻshing: <code>burn(hours)</code> shuncha yoqilgʻi sarflaydi, lekin hech qachon 0 dan pastga tushmaydi, <code>is_lit()</code> esa yoqilgʻi qolgan-qolmaganini qaytaradi. Kutilgan natija:
+<pre><code>2 True
+0 False</code></pre>`,
+  starter:'class Lantern:\n    def __init__(self, fuel):\n        self.fuel = fuel\n\n    # burn(self, hours) va is_lit(self) ni shu yerga qoʻshing\n\nlamp = Lantern(5)\nlamp.burn(3)\nprint(lamp.fuel, lamp.is_lit())\nlamp.burn(4)\nprint(lamp.fuel, lamp.is_lit())\n',
+  msgs:['Klass ichida burn(self, hours) ni e\'lon qiling.','Klass ichida is_lit(self) ni e\'lon qiling.'],
+  hints:['burn: self.fuel = max(0, self.fuel - hours) — natija manfiy boʻlib qolsa, max 0 ni tanlaydi.',
+         'is_lit: return self.fuel > 0. Ikkala metod ham __init__ kabi bir marta chekinib yoziladi.']},
+'16-3':{title:'Kema bortidagi nom',
+  brief:`<p>Obyektni chiqarsangiz, <code>&lt;__main__.Ship object&gt;</code> kabi foydasiz narsa chiqadi. <code>__str__</code> ni e'lon qiling — shunda obyekt chiqarilganda yoki f-satrga qoʻyilganda Python <em>sizning</em> matningizdan foydalanadi:</p>
+<pre><code>class Tent:
+    def __init__(self, colour):
+        self.colour = colour
+    def __str__(self):
+        return f"a {self.colour} tent"
+
+print(Tent("red"))   # a red tent</code></pre>`,
+  goal:`<code>Ship</code> ni tugating: <code>add(person)</code> ekipaj roʻyxatiga qoʻshadi, <code>__str__</code> esa <code>&lt;name&gt; (&lt;n&gt; aboard)</code> ni qaytaradi. Kutilgan natija:
+<pre><code>Serpent (0 aboard)
+Serpent (2 aboard)</code></pre>`,
+  starter:'class Ship:\n    def __init__(self, name):\n        self.name = name\n        self.crew = []\n\n    # add(self, person) va __str__(self) shu yerga yoziladi\n\nship = Ship("Serpent")\nprint(ship)\nship.add("Ada")\nship.add("Bram")\nprint(ship)\n',
+  msgs:['add(self, person) ni e\'lon qiling.','__str__(self) ni e\'lon qiling — har ikki tomonda ikkitadan pastki chiziq.','add() self.crew ga append qilishi kerak.'],
+  hints:['def add(self, person): self.crew.append(person)',
+         'def __str__(self): return f"{self.name} ({len(self.crew)} aboard)"']},
+// ---- XVII bob ----
+'17-1':{title:'Tangalar va kasrlar',
+  brief:`<p>Kartograflar xaritalarini tangaga sotadi, narx yorliqlari esa ozoda koʻrinishi kerak. f-satr ichida ikki nuqta <strong>format spetsifikatsiyasini</strong> boshlaydi. <code>.2f</code> "nuqtadan keyin aynan 2 ta raqamli oʻnli son" degani:</p>
+<pre><code>price = 4.5
+print(f"{price:.2f}")     # 4.50
+print(f"{1/3:.3f}")       # 0.333</code></pre>`,
+  goal:`Har bir narxni ikki xonali kasr va <code>coins</code> soʻzi bilan chiqaring, keyin jamini ham xuddi shunday chiqaring. Kutilgan natija:
+<pre><code>3.50 coins
+12.25 coins
+0.99 coins
+total: 16.74 coins</code></pre>`,
+  starter:'prices = [3.5, 12.25, 0.99]\n# Ozoda narx yorliqlari, keyin jami\n',
+  msgs:['Ikki xonali kasr bilan formatlang: {p:.2f}','Narxlar boʻylab sikl yuriting.'],
+  hints:['for p in prices: print(f"{p:.2f} coins")',
+         'Sikldan keyin: print(f"total: {sum(prices):.2f} coins")']},
+'17-2':{title:'Suv koʻtarilishi jadvali',
+  brief:`<p>Yaxshi jadval ustunlarga tekis tiziladi. Format spetsifikatsiyalari qiymatni ma'lum kenglikkacha toʻldira oladi: <code>&lt;</code> chapga, <code>&gt;</code> oʻngga, <code>^</code> markazga tekislaydi. Kenglikni kasr xonalari bilan ham birlashtirish mumkin:</p>
+<pre><code>print(f"[{'ab':&lt;5}]")      # [ab   ]
+print(f"[{'ab':&gt;5}]")      # [   ab]
+print(f"[{3.14159:&gt;7.2f}]") # [   3.14]</code></pre>`,
+  goal:`Sarlavhani chiqaring, keyin har bir portni 10 belgilik kenglikda chapga, suv balandligini esa 6 belgilik kenglikda bir xonali kasr bilan oʻngga tekislab chiqaring. Kutilgan natija:
+<pre><code>PORT        FEET
+Coilhaven    3.4
+Fangmere    12.0
+Ash Rock     0.6</code></pre>`,
+  starter:'tides = [("Coilhaven", 3.4), ("Fangmere", 12.0), ("Ash Rock", 0.6)]\nprint(f"{\'PORT\':<10}{\'FEET\':>6}")\n# Har bir port uchun bitta tekislangan qator\n',
+  msgs:['Port nomini 10 belgida chapga tekislang: {place:<10}','Balandlikni 6 belgida bir xonali kasr bilan oʻngga tekislang: {height:>6.1f}'],
+  hints:['for place, height in tides: — har bir element (nom, balandlik) korteji, shuning uchun uni yoying.',
+         'print(f"{place:<10}{height:>6.1f}") — ikki maydon orasida boʻsh joy yoʻq.']},
+'17-3':{title:'Xazinani ikki baravar qilish',
+  brief:`<p>Rivoyatga koʻra, ibodatxonada qoldirilgan bitta tanga har kuni ikki baravar koʻpayadi. Xazina 1 000 taga yetguncha qancha vaqt kerak? Necha aylanish kerakligini bilmaganingizda keng tarqalgan andoza — <code>while True</code> (cheksiz sikl) va ish bitishi bilan undan sakrab chiqadigan <code>break</code>:</p>
+<pre><code>n = 1
+while True:
+    n *= 3
+    if n &gt; 50:
+        break
+print(n)   # 81</code></pre>`,
+  goal:`1 ta tangadan boshlang. Har kuni tangalarni ikki baravar qiling va kunni sanang. Tangalar kamida 1 000 ta boʻlishi bilanoq toʻxtang. Kutilgan natija: <code>10 days: 1024 coins</code>`,
+  starter:'coins = 1\ndays = 0\n# Xazina yetarlicha katta boʻlguncha sikl\n',
+  msgs:['while True: andozasidan foydalaning.','Sikldan break bilan chiqing.'],
+  hints:['Sikl ichida: coins *= 2 va days += 1, keyin if coins >= 1000: break',
+         'Sikldan keyin: print(f"{days} days: {coins} coins")']},
+// ---- XVIII bob ----
+'18-1':{title:'Ta\'minotchining inventari',
+  brief:`<p>Ekspeditsiyaning soʻnggi bosqichi hamma narsani birlashtirishni talab qiladi. Ta'minotchiga inventar obyekti kerak: ichida lugʻat saqlaydigan, uni yangilaydigan metodlari bor klass — va kimdir mavjudidan koʻproq soʻrasa, xavotir koʻtarsin.</p>
+<p>Bu yerda yangi sintaksis yoʻq — har bir boʻlakdan allaqachon foydalangansiz: <code>self</code>, <code>.get(key, 0)</code>, <code>raise ValueError</code> va <code>sorted()</code>. Lugʻat boʻylab sikl (yoki uni saralash) uning kalitlari boʻylab yuradi.</p>`,
+  goal:`<code>add</code>, <code>remove</code> va <code>report</code> ni toʻldiring. <code>remove</code> narsa <code>qty</code> dan kam boʻlsa, <code>ValueError("not enough &lt;name&gt;")</code> chiqarishi kerak; <code>report</code> soni noldan katta boʻlgan har bir narsani alifbo tartibida <code>name: count</code> koʻrinishida chiqaradi (chiroq 0 ga tushadi, shuning uchun u koʻrinmaydi). Kutilgan natija:
+<pre><code>not enough salt
+rope: 4</code></pre>`,
+  starter:'class Inventory:\n    def __init__(self):\n        self.items = {}\n\n    def add(self, name, qty=1):\n        pass  # sonini oshiring\n\n    def remove(self, name, qty=1):\n        pass  # kam boʻlsa ValueError chiqaring, aks holda kamaytiring\n\n    def report(self):\n        pass  # soni 0 dan katta narsalarni alifbo tartibida chiqaring\n\ninv = Inventory()\ninv.add("rope", 3)\ninv.add("lamp")\ninv.add("rope")\ninv.remove("lamp")\ntry:\n    inv.remove("salt")\nexcept ValueError as e:\n    print(e)\ninv.report()\n',
+  msgs:['Yangi narsalar noldan boshlanishi uchun self.items.get(name, 0) dan foydalaning.','remove() ValueError(f"not enough {name}") chiqarishi kerak.','Hisobotni sorted() bilan alifbo tartibida chiqaring.'],
+  hints:['add: self.items[name] = self.items.get(name, 0) + qty. remove: if self.items.get(name, 0) < qty: raise ValueError(f"not enough {name}") — aks holda qty ni ayiring.',
+         'report: for name in sorted(self.items): va ichida if self.items[name] > 0: print(f"{name}: {self.items[name]}")']},
+'18-2':{title:'Ilon shifri',
+  brief:`<p>Soʻnggi ibodatxona darvozasi faqat qadimiy ilon shifridagi xabar uchun ochiladi: har bir harf alifbo boʻylab bir necha oʻrin suriladi va <code>z</code> dan yana <code>a</code> ga aylanib oʻtadi. Har bir belgining raqami bor — <code>ord()</code> harfni raqamga, <code>chr()</code> esa raqamni yana harfga aylantiradi:</p>
+<pre><code>ord("a")    # 97
+chr(98)     # 'b'
+(25 + 3) % 26   # 2 — modul alifbo oxiridan aylantirib oʻtkazadi</code></pre>`,
+  goal:`Har bir kichik harfni <code>n</code> oʻringa suradigan (boʻsh joylarga tegmaydigan) <code>shift(text, n)</code> funksiyasini yozing, soʻng xabarni shifrlang va yana ochib bering. Kutilgan natija:
+<pre><code>phhw dw wkh idoov
+meet at the falls</code></pre>`,
+  starter:'def shift(text, n):\n    result = ""\n    for ch in text:\n        # harflar suriladi, qolgani joyida qoladi\n    return result\n\nmessage = "meet at the falls"\nsecret = shift(message, 3)\nprint(secret)\nprint(shift(secret, -3))\n',
+  msgs:['Har bir harfni ord() bilan raqamga aylantiring.','Surilgan raqamni chr() bilan yana harfga aylantiring.','Alifbo boʻylab % 26 bilan aylantiring.'],
+  hints:['Alifbodagi oʻrni: ord(ch) - ord("a") (a uchun 0, z uchun 25). Uni suring va aylantiring: (pos + n) % 26.',
+         'if ch.isalpha(): result += chr((ord(ch) - ord("a") + n) % 26 + ord("a")) — else: result += ch']},
+'18-3':{title:'Orollar toji',
+  brief:`<p>Ibodatxonaning ichki xonasida ekspeditsiyaning oʻz jurnali saqlanadi. Ilon tojini qoʻlga kiritish uchun uni tahlil qiling: soʻzlarni tozalang, sanang, eng uzunini toping va eng koʻp uchraydiganlarini tartiblang. Satrlar, generatorlar, lugʻatlar, <code>key</code> bilan <code>max</code>, <code>lambda</code> bilan saralash, kesimlar — butun ekspeditsiya bitta dasturda.</p>
+<p>Bitta yangi yordamchi: <code>.strip(".,")</code> soʻzning ikkala uchidan shu belgilarni olib tashlaydi, shuning uchun <code>"east."</code> <code>"east"</code> ga aylanadi.</p>`,
+  goal:`Soʻzlar sonini, turli soʻzlar sonini, eng uzun soʻzni va eng koʻp uchraydigan uchta soʻzni sonlari bilan chiqaring (eng koʻpi birinchi; teng boʻlsa, birinchi uchragan tartibi saqlanadi). Kutilgan natija:
+<pre><code>words: 13
+unique: 8
+longest: jungle
+the: 3
+ran: 3
+river: 2</code></pre>`,
+  starter:'log = "The river ran east. The jungle ran thick, and the river ran deep."\nwords = [w.strip(".,").lower() for w in log.split()]\ncounts = {}\n# sanang, keyin hisobot bering\n',
+  msgs:['Soʻzlarni counts lugʻatiga sanab qoʻshing.','Eng uzun soʻzni max(words, key=len) bilan toping.','sorted(counts.items(), key=lambda pair: pair[1], reverse=True) bilan tartiblang.'],
+  hints:['Qushlarni sanagandek sanang: counts[w] = counts.get(w, 0) + 1. Keyin words: len(words), unique: len(counts), longest: max(words, key=len).',
+         'top = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)[:3], keyin for word, n in top: print(f"{word}: {n}")']}
+};
+// A level as shown in the current language: prose swapped, code and checks untouched.
+function loc(lv){
+  const u=LANG==='uz'&&LEVELS_UZ[lv.id];
+  if(!u)return lv;
+  return Object.assign({},lv,{
+    title:u.title,brief:u.brief,goal:u.goal,hints:u.hints,
+    starter:u.starter||lv.starter,
+    require:lv.require.map((r,i)=>({re:r.re,msg:(u.msgs&&u.msgs[i])||r.msg}))
+  });
+}
 
 /* ---------- sound: synthesized, no external audio files ---------- */
 let audioCtx=null;
@@ -3012,14 +3848,25 @@ function isUnlocked(i){return i===0||isSolved(LEVELS[i-1].id);}
 function rankFor(xp){let r=RANKS[0][1];for(const [t,n] of RANKS)if(xp>=t)r=n;return r;}
 
 function renderHUD(){
-  $('#rank').textContent=rankFor(state.xp).toUpperCase();
+  document.documentElement.lang=LANG;
+  document.title=T('docTitle');
+  $('#logotext').textContent=T('logo');
+  mapEl.setAttribute('aria-label',T('mapLabel'));
+  const lb=$('#langbtn');
+  lb.textContent=T('langBtn');lb.lang=T('langBtnLang');lb.title=T('langBtnTitle');
+  $('#rank').textContent=rankName(rankFor(state.xp)).toUpperCase();
   $('#xpnum').textContent=`${state.xp} / ${TOTAL_XP} XP`;
   $('#xpfill').style.width=(100*state.xp/TOTAL_XP)+'%';
   const sb=$('#soundbtn');
-  sb.textContent=state.muted?'SOUND OFF':'SOUND ON';
+  sb.textContent=state.muted?T('soundOff'):T('soundOn');
   sb.setAttribute('aria-pressed',state.muted?'true':'false');
-  sb.title=state.muted?'Turn the success chime on':'Turn the success chime off';
+  sb.title=state.muted?T('soundOffTitle'):T('soundOnTitle');
 }
+$('#langbtn').addEventListener('click',()=>{
+  LANG=LANG==='uz'?'en':'uz';
+  try{localStorage.setItem(LANG_KEY,LANG);}catch(e){}
+  render();
+});
 $('#soundbtn').addEventListener('click',()=>{
   state.muted=!state.muted;save();renderHUD();
   if(!state.muted)chime(false);   // preview the sound you just switched on
@@ -3031,33 +3878,33 @@ function renderMap(){
   let lastCh=-1;
   LEVELS.forEach((lv,i)=>{
     if(lv.ch!==lastCh){
-      const h=document.createElement('h2');h.textContent=CHAPTERS[lv.ch];mapEl.appendChild(h);lastCh=lv.ch;
+      const h=document.createElement('h2');h.textContent=chName(lv.ch);mapEl.appendChild(h);lastCh=lv.ch;
     }
     const b=document.createElement('button');
     b.className='lvl'+(isSolved(lv.id)?' done':'')+(state.current===lv.id?' active':'');
     b.disabled=!isUnlocked(i);
     const num=lv.id.split('-')[1];
-    b.innerHTML=`<span class="node">${isSolved(lv.id)?'✓':num}</span><span>${lv.title}</span><span class="xpchip">${lv.xp}xp</span>`;
+    b.innerHTML=`<span class="node">${isSolved(lv.id)?'✓':num}</span><span>${loc(lv).title}</span><span class="xpchip">${lv.xp}xp</span>`;
     b.addEventListener('click',()=>{state.current=lv.id;save();render();});
     mapEl.appendChild(b);
   });
   // playground
-  const h=document.createElement('h2');h.textContent='Free Roam';mapEl.appendChild(h);
+  const h=document.createElement('h2');h.textContent=T('freeRoam');mapEl.appendChild(h);
   const b=document.createElement('button');
   b.className='lvl'+(state.current==='playground'?' active':'');
-  b.innerHTML=`<span class="node">▸</span><span>Playground</span>`;
+  b.innerHTML=`<span class="node">▸</span><span>${T('playground')}</span>`;
   b.addEventListener('click',()=>{state.current='playground';save();render();});
   mapEl.appendChild(b);
   const foot=document.createElement('div');foot.className='mapfoot';
   const reset=document.createElement('button');
-  reset.textContent='Reset all progress';
+  reset.textContent=T('reset');
   let armed=false,disarm=null;
   reset.addEventListener('click',()=>{
     if(!armed){
       armed=true;
-      reset.textContent='Erase everything? Click again';
+      reset.textContent=T('resetConfirm');
       reset.style.color='var(--ember)';
-      disarm=setTimeout(()=>{armed=false;reset.textContent='Reset all progress';reset.style.color='';},4000);
+      disarm=setTimeout(()=>{armed=false;reset.textContent=T('reset');reset.style.color='';},4000);
       return;
     }
     clearTimeout(disarm);
@@ -3074,7 +3921,7 @@ function attachPetHandlers(){
     if(span.querySelector('input'))return;
     const inp=document.createElement('input');
     inp.value=state.petName;inp.maxLength=16;
-    inp.setAttribute('aria-label','Companion name');
+    inp.setAttribute('aria-label',T('petNameLabel'));
     inp.style.cssText='width:7.5rem;font-family:var(--mono);font-size:.85rem;font-weight:700;color:var(--gold);background:var(--ink);border:1px solid var(--gold-dim);border-radius:3px;padding:0 .25rem';
     span.textContent='';span.appendChild(inp);inp.focus();inp.select();
     let doneCalled=false;
@@ -3096,25 +3943,7 @@ function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(
 
 function renderHero(){
   const done=state.solved.length;
-  mainEl.innerHTML=`
-  <div class="hero">
-    <p class="eyebrow">An interactive field course · ${CHAPTERS.length} chapters · ${LEVELS.length} challenges</p>
-    <h1>Learn Python by<br>charting the<br>Serpent Isles<span class="cursor"></span></h1>
-    <p>Every challenge is real code, run by a real interpreter, right here on this page.
-    You'll write it, run it, break it, and fix it — earning XP from Hatchling to Pythonista.</p>
-    <div class="creds">
-      <span class="g">&gt;&gt;&gt;</span> print, variables, f-strings<br>
-      <span class="g">&gt;&gt;&gt;</span> if / elif / else, comparisons<br>
-      <span class="g">&gt;&gt;&gt;</span> for &amp; while loops, range(), modulo<br>
-      <span class="g">&gt;&gt;&gt;</span> strings, lists, functions, FizzBuzz<br>
-      <span class="g">&gt;&gt;&gt;</span> slicing, dictionaries, tuples, sorting<br>
-      <span class="g">&gt;&gt;&gt;</span> comprehensions, recursion, try / except<br>
-      <span class="g">&gt;&gt;&gt;</span> classes, objects, formatting, ciphers<br>
-      <span class="y">### raise a snake companion from egg to Golden Python</span><br>
-      <span class="y">### no installs · progress saves in your browser</span>
-    </div>
-    <button class="run" id="begin">${done>0?'CONTINUE EXPEDITION ▸':'BEGIN EXPEDITION ▸'}</button>
-  </div>`;
+  mainEl.innerHTML=`<div class="hero">${T('hero',CHAPTERS.length,LEVELS.length,done)}</div>`;
   $('#begin').addEventListener('click',()=>{
     const next=LEVELS.find(l=>!isSolved(l.id))||LEVELS[0];
     state.current=next.id;save();render();
@@ -3122,26 +3951,7 @@ function renderHero(){
 }
 
 function renderFinish(){
-  mainEl.innerHTML=`
-  <div class="finish">
-    <p class="eyebrow">Expedition complete</p>
-    <h1 class="title">The Serpent Isles are charted.</h1>
-    <p class="bigrank">RANK: PYTHONISTA — ${state.xp} XP</p>
-    <div class="brief">
-    <p>${LEVELS.length} challenges, ${CHAPTERS.length} chapters, and every line of it real Python. You've covered
-    far more than most beginner courses: output, variables, strings and slicing, arithmetic,
-    branching, for and while loops, lists, dictionaries and tuples, sorting with keys and lambdas,
-    comprehensions, functions with defaults and recursion, error handling, and classes with
-    methods — and your companion reached its final golden form.</p>
-    <p>Where to next? The <strong>Playground</strong> on the map is yours — try building
-    something of your own: a class that keeps a dictionary, a word counter, a cipher of your own design.
-    When you're ready for the mainland, install real Python from
-    <code>python.org</code> and everything you wrote here works exactly the same.</p>
-    </div>
-    <div class="btnrow">
-      <button class="run" id="toPlayground">OPEN PLAYGROUND ▸</button>
-    </div>
-  </div>`;
+  mainEl.innerHTML=`<div class="finish">${T('finish',state.xp,LEVELS.length,CHAPTERS.length)}</div>`;
   $('#toPlayground').addEventListener('click',()=>{state.current='playground';save();render();});
 }
 
@@ -3177,17 +3987,17 @@ function editorSetup(ta){
 function benchHTML(code,runLabel){
   return `
   <div class="bench">
-    <div class="bench-label"><span class="dotrow"><i></i><i></i><i></i></span> FIELD TERMINAL — PYTHON</div>
-    <textarea class="editor" id="code" spellcheck="false" aria-label="Python code editor">${escHtml(code)}</textarea>
+    <div class="bench-label"><span class="dotrow"><i></i><i></i><i></i></span> ${T('terminal')}</div>
+    <textarea class="editor" id="code" spellcheck="false" aria-label="${T('editorLabel')}">${escHtml(code)}</textarea>
     <div class="btnrow">
-      <button class="run" id="runbtn" data-runs>${runLabel||'▸ RUN'}</button>
-      <button class="ghost" id="hintbtn" style="display:none">HINT</button>
-      <button class="ghost" id="solbtn" style="display:none">SHOW SOLUTION</button>
-      <button class="ghost" id="resetbtn">RESET CODE</button>
-      <span class="kbd-hint">Ctrl+Enter runs</span>
+      <button class="run" id="runbtn" data-runs>${runLabel||T('run')}</button>
+      <button class="ghost" id="hintbtn" style="display:none">${T('hint')}</button>
+      <button class="ghost" id="solbtn" style="display:none">${T('showSolution')}</button>
+      <button class="ghost" id="resetbtn">${T('resetCode')}</button>
+      <span class="kbd-hint">${T('kbd')}</span>
     </div>
     <div class="hintbox" id="hintbox"></div>
-    <div class="console" id="console"><span class="muted"># output appears here — press RUN</span></div>
+    <div class="console" id="console"><span class="muted">${T('consoleIdle')}</span></div>
     <div class="banner" id="banner"></div>
   </div>`;
 }
@@ -3197,7 +4007,7 @@ function showConsole(res){
   let html='';
   if(res.out.length)html+=escHtml(res.out.join('\n'));
   if(res.error)html+=(html?'\n':'')+`<span class="err">${escHtml(res.error)}</span>`;
-  if(!html)html='<span class="muted"># (no output — did you forget print()?)</span>';
+  if(!html)html=`<span class="muted">${T('noOutput')}</span>`;
   con.innerHTML=html;
 }
 
@@ -3205,14 +4015,14 @@ function normalize(s){
   return s.split('\n').map(l=>l.replace(/\s+$/,'')).join('\n').replace(/\n+$/,'');
 }
 
-function renderLevel(lv){
-  const idx=LEVELS.indexOf(lv);
+function renderLevel(orig){
+  const lv=loc(orig);
   const draft=state.drafts[lv.id];
   mainEl.innerHTML=`
-    <p class="eyebrow">${CHAPTERS[lv.ch]} · Challenge ${lv.id}${isSolved(lv.id)?' · SOLVED ✓':''}</p>
+    <p class="eyebrow">${chName(lv.ch)} · ${T('challenge')} ${lv.id}${isSolved(lv.id)?' · '+T('solved'):''}</p>
     <h1 class="title">${lv.title}</h1>
     <div class="brief">${lv.brief}</div>
-    <div class="goal"><span class="goal-label">Your objective · ${lv.xp} XP</span>${lv.goal}</div>
+    <div class="goal"><span class="goal-label">${T('objective',lv.xp)}</span>${lv.goal}</div>
     ${benchHTML(draft!==undefined?draft:lv.starter)}`;
   const ta=$('#code');editorSetup(ta);
   ta.addEventListener('input',()=>{state.drafts[lv.id]=ta.value;save();});
@@ -3220,22 +4030,22 @@ function renderLevel(lv){
     ta.value=lv.starter;delete state.drafts[lv.id];save();
     $('#hintbox').classList.remove('show');
     $('#banner').className='banner';
-    $('#console').innerHTML='<span class="muted"># output appears here — press RUN</span>';
+    $('#console').innerHTML=`<span class="muted">${T('consoleIdle')}</span>`;
   });
   const hintbtn=$('#hintbtn'),solbtn=$('#solbtn'),hintbox=$('#hintbox');
   hintbtn.style.display='';
   hintbtn.addEventListener('click',()=>{
     const i=Math.min(hintIdx[lv.id]||0,lv.hints.length-1);
-    hintbox.innerHTML=`<b>Hint ${i+1}/${lv.hints.length}</b><br>${escHtml(lv.hints[i]).replace(/`([^`]+)`/g,'<code>$1</code>')}`;
+    hintbox.innerHTML=`<b>${T('hintN',i+1,lv.hints.length)}</b><br>${escHtml(lv.hints[i]).replace(/`([^`]+)`/g,'<code>$1</code>')}`;
     hintbox.classList.add('show');
     hintIdx[lv.id]=i+1;
-    if(i+1>=lv.hints.length)hintbtn.textContent='HINTS SHOWN';
+    if(i+1>=lv.hints.length)hintbtn.textContent=T('hintsShown');
   });
   solbtn.addEventListener('click',()=>{
-    hintbox.innerHTML=`<b>Solution</b><br><pre style="margin:.5rem 0 0"><code>${escHtml(lv.solution)}</code></pre>`;
+    hintbox.innerHTML=`<b>${T('solution')}</b><br><pre style="margin:.5rem 0 0"><code>${escHtml(lv.solution)}</code></pre>`;
     hintbox.classList.add('show');
   });
-  $('#runbtn').addEventListener('click',()=>runLevel(lv,ta));
+  $('#runbtn').addEventListener('click',()=>runLevel(orig,ta));
 }
 
 function runLevel(lv,ta){
@@ -3246,10 +4056,10 @@ function runLevel(lv,ta){
   banner.className='banner';
   // requirement checks first (with code that at least ran)
   if(!res.error){
-    for(const r of lv.require){
+    for(const r of loc(lv).require){
       if(!r.re.test(code)){
         banner.className='banner lose show';
-        banner.innerHTML=`<span class="headline">NOT QUITE —</span><span>${escHtml(r.msg)}</span>`;
+        banner.innerHTML=`<span class="headline">${T('notQuite')}</span><span>${escHtml(r.msg)}</span>`;
         bumpAttempts(lv);
         return;
       }
@@ -3272,18 +4082,18 @@ function runLevel(lv,ta){
     const idx=LEVELS.indexOf(lv);
     const next=LEVELS[idx+1];
     banner.className='banner win show';
-    banner.innerHTML=`<span class="headline">✓ OUTPUT MATCHES${first?` — +${lv.xp} XP`:''}</span>
-      <span>${evolved?`${escHtml(state.petName)} ${evolved==='Hatchling'?'hatched into a':'evolved into a'} <b style="color:var(--leaf)">${evolved}</b>! `:''}${first&&rankJustChanged()?`New rank: <b style="color:var(--gold)">${rankFor(state.xp)}</b>`:''}</span>
-      ${next?`<button class="next" id="nextbtn">NEXT: ${escHtml(next.title.toUpperCase())} ▸</button>`
-            :`<button class="next" id="nextbtn">FINISH EXPEDITION ▸</button>`}`;
+    banner.innerHTML=`<span class="headline">${T('matches')}${first?` — +${lv.xp} XP`:''}</span>
+      <span>${evolved?T(evolved==='Hatchling'?'hatched':'evolved',escHtml(state.petName),petName(evolved)):''}${first&&rankJustChanged()?T('newRank',rankName(rankFor(state.xp))):''}</span>
+      ${next?`<button class="next" id="nextbtn">${T('next',escHtml(loc(next).title.toUpperCase()))}</button>`
+            :`<button class="next" id="nextbtn">${T('finishBtn')}</button>`}`;
     $('#nextbtn').addEventListener('click',()=>{
       state.current=next?next.id:'finish';save();render();
       window.scrollTo({top:0});
     });
   } else if(!res.error){
     banner.className='banner lose show';
-    banner.innerHTML=`<span class="headline">CLOSE —</span><span>the code ran, but the output doesn't match yet.</span>
-      <span style="flex-basis:100%;font-family:var(--mono);font-size:.8rem" class="exp">expected:\n${escHtml(want)}\n\ngot:\n${escHtml(got)||'(nothing)'}</span>`;
+    banner.innerHTML=`<span class="headline">${T('close')}</span><span>${T('closeMsg')}</span>
+      <span style="flex-basis:100%;font-family:var(--mono);font-size:.8rem" class="exp">${T('expected')}\n${escHtml(want)}\n\n${T('got')}\n${escHtml(got)||T('nothing')}</span>`;
     bumpAttempts(lv);
   } else {
     bumpAttempts(lv);
@@ -3304,17 +4114,15 @@ function bumpAttempts(lv){
 function renderPlayground(){
   const draft=state.drafts['playground'];
   mainEl.innerHTML=`
-    <p class="eyebrow">Free Roam</p>
-    <h1 class="title">The Playground</h1>
-    <div class="brief"><p>No objective, no checker — just you and the interpreter. Everything from
-    the expedition works here: variables, f-strings, <code>if</code>/<code>elif</code>/<code>else</code>,
-    loops, lists, dictionaries, tuples, comprehensions, functions, <code>try</code>/<code>except</code>, and classes.</p></div>
-    ${benchHTML(draft!==undefined?draft:'# The island is yours.\nfor i in range(3):\n    print(f"echo {i}")\n')}`;
+    <p class="eyebrow">${T('freeRoam')}</p>
+    <h1 class="title">${T('pgTitle')}</h1>
+    <div class="brief">${T('pgBrief')}</div>
+    ${benchHTML(draft!==undefined?draft:T('pgStarter'))}`;
   const ta=$('#code');editorSetup(ta);
   ta.addEventListener('input',()=>{state.drafts['playground']=ta.value;save();});
   $('#resetbtn').addEventListener('click',()=>{
     ta.value='';delete state.drafts['playground'];save();
-    $('#console').innerHTML='<span class="muted"># output appears here — press RUN</span>';
+    $('#console').innerHTML=`<span class="muted">${T('consoleIdle')}</span>`;
   });
   $('#runbtn').addEventListener('click',()=>{
     showConsole(runPython(ta.value));
