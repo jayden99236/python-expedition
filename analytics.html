@@ -10,7 +10,9 @@
 <style>
 /* VOICE: a clear scoreboard for a solo maker. IDEA: a lab results poster. PICTURE: one bar per app on a shared scale.
    COLOUR: oxford blue band, white panels, magenta for the leader. TYPE: Red Hat Display + Text. LAYOUT: title band, totals, bars, per-app cards. */
-:root{color-scheme:light dark;--band:light-dark(#0b1f4b,#070f26);--bg:light-dark(#f4f6fb,#0b1124);--card:light-dark(#fff,#121a33);--ink:light-dark(#0b1f4b,#e6ebf7);--muted:light-dark(#55607a,#9aa6c2);--line:light-dark(#dde3ef,#232d4a);--hot:#e0115f;--bar:light-dark(#3a5aa8,#7d9cf0)}
+:root{--band:#0b1f4b;--bg:#f4f6fb;--card:#fff;--ink:#0b1f4b;--muted:#55607a;--line:#dde3ef;--hot:#e0115f;--bar:#3a5aa8}
+/* Older browsers don't understand light-dark(); they keep the light colours above. */
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--band:light-dark(#0b1f4b,#070f26);--bg:light-dark(#f4f6fb,#0b1124);--card:light-dark(#fff,#121a33);--ink:light-dark(#0b1f4b,#e6ebf7);--muted:light-dark(#55607a,#9aa6c2);--line:light-dark(#dde3ef,#232d4a);--hot:#e0115f;--bar:light-dark(#3a5aa8,#7d9cf0)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
@@ -22,7 +24,7 @@ a{color:inherit}
 </head>
 <body>
 <style>
-.top{background:var(--band);color:#fff}
+.top{background:#0b1f4b;background:var(--band);color:#fff}
 .top h1{font-size:clamp(32px,5vw,48px)}
 .top p{margin:10px 0 0;color:#c8d3ee;max-width:60ch}
 .totals{display:flex;gap:32px;flex-wrap:wrap;margin-top:28px}
@@ -87,7 +89,7 @@ const SITES = [
   {path:"/scorebound-sat", name:"Scorebound SAT", what:"SAT practice questions"},
 ];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const num = v => parseInt(String(v ?? "0").replace(/[^0-9]/g, ""), 10) || 0;
+const num = v => parseInt(String(v == null ? "0" : v).replace(/[^0-9]/g, ""), 10) || 0;
 const fmt = n => n.toLocaleString();
 const $ = id => document.getElementById(id);
 
